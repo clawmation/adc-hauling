@@ -22,7 +22,7 @@ export default async function Business({ params }: PageProps<'/[lang]/business'>
   const b = dict.business
   return (
     <>
-      <Header locale={lang} dict={dict} variant="form" path="/business" />
+      <Header locale={lang} dict={dict} variant="full" path="/business" />
       <main id="main">
         <header className="wrap intro">
           <div>
