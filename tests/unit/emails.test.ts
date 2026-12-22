@@ -37,7 +37,11 @@ const quote: QuoteRow = {
   failureReportedAt: null,
 }
 const o = { from: 'ADC Hauling <quotes@example.com>', to: 'owner@example.com' }
-const o2 = { from: 'ADC Hauling <quotes@example.com>', replyTo: 'owner@example.com', phone: '(555) 555-0100' }
+const o2 = {
+  from: 'ADC Hauling <quotes@example.com>',
+  replyTo: 'owner@example.com',
+  phone: { display: '(555) 555-0100', tel: '+15555550100' },
+}
 const photos = [
   { n: 0, fullUrl: 'https://s/0.jpg', thumbUrl: 'https://s/0-thumb.jpg' },
   { n: 1, fullUrl: 'https://s/1.heic', thumbUrl: null },
@@ -163,7 +167,7 @@ test('customer email in Vietnamese, none without an address', () => {
   expect(renderCustomerEmail({ ...quote, email: null }, vi.email, o2)).toBeNull()
   const e = renderCustomerEmail({ ...quote, locale: 'vi' }, vi.email, o2)!
   expect(e.subject).toBe(vi.email.subject)
-  expect(e.text).toContain(o2.phone)
+  expect(e.text).toContain(o2.phone.display)
   expect(e.idempotencyKey).toBe(`quote-customer/${quote.id}/1`)
   expect(e).toMatchObject({ to: 'lan@example.com', from: o2.from, replyTo: o2.replyTo })
   expect(e.html).toContain('<html lang="vi">')
@@ -171,8 +175,10 @@ test('customer email in Vietnamese, none without an address', () => {
     expect(e.text).toContain(s)
     expect(e.html).toContain(escapeHtml(s))
   }
-  expect(e.text).toContain(vi.email.reach.replace('{phone}', o2.phone))
-  expect(e.html).toContain('href="tel:5555550100"')
+  expect(e.text).toContain(vi.email.reach.replace('{phone}', o2.phone.display))
+  // the link keeps the +1, so it dials from anywhere
+  expect(e.html).toContain('href="tel:+15555550100"')
+  expect(e.html).toContain('>(555) 555-0100</a>')
   expect(e.attachments).toBeUndefined()
 })
 
@@ -180,7 +186,7 @@ test('customer email in English', () => {
   const e = renderCustomerEmail(quote, en.email, o2)!
   expect(e.subject).toBe(en.email.subject)
   expect(e.html).toContain('<html lang="en">')
-  expect(e.text).toContain(en.email.reach.replace('{phone}', o2.phone))
+  expect(e.text).toContain(en.email.reach.replace('{phone}', o2.phone.display))
 })
 
 test('both dictionaries put the phone number in the reach sentence', () => {

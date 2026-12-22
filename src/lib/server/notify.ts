@@ -73,7 +73,7 @@ export async function notifyQuote(id: string, deps: Deps): Promise<NotifyResult>
 
     if (!q.customerNotifiedAt) {
       const t = (await getDictionary(q.locale)).email
-      const email = renderCustomerEmail(q, t, { from: deps.emailFrom, replyTo: deps.ownerEmail, phone: site.phone.display })
+      const email = renderCustomerEmail(q, t, { from: deps.emailFrom, replyTo: deps.ownerEmail, phone: site.phone })
       if (email) {
         const sent = await deps.email.send(email)
         if (!sent.ok) return await fail(lastError('customer_email', sent.error))

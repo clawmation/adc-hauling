@@ -7,20 +7,20 @@ import type { OutgoingEmail } from './types'
 
 /**
  * The customer's confirmation, in the language they used on the site, or null when they
- * gave no email. `t.reach` holds `{phone}`, where the phone number goes.
+ * gave no email. `t.reach` holds `{phone}`, where the phone number goes, shown as
+ * `phone.display` and linked to `phone.tel` (E.164, with the +1).
  */
 export function renderCustomerEmail(
   q: QuoteRow,
   t: Dictionary['email'],
-  o: { from: string; replyTo: string; phone: string },
+  o: { from: string; replyTo: string; phone: { display: string; tel: string } },
 ): OutgoingEmail | null {
   if (!q.email) return null
   const subject = oneLine(t.subject)
-  const tel = `tel:${o.phone.replace(/[^\d+]/g, '')}`
-  const phoneLink = `<a href="${escapeHtml(tel)}" style="color:#0568c8;">${escapeHtml(o.phone)}</a>`
+  const phoneLink = `<a href="${escapeHtml(`tel:${o.phone.tel}`)}" style="color:#0568c8;">${escapeHtml(o.phone.display)}</a>`
   const p = (inner: string) => `<p style="margin:0 0 16px;">${inner}</p>`
 
-  const reach = t.reach.replace('{phone}', () => o.phone)
+  const reach = t.reach.replace('{phone}', () => o.phone.display)
   const text = [t.greeting, t.received, t.next, reach, `${t.signoff}\n${site.name}`].join('\n\n')
   const html = `<!doctype html>
 <html lang="${q.locale}">
