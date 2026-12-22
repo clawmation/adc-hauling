@@ -124,26 +124,19 @@ html:lang(vi) .field > label:not(.drop),html:lang(vi) .field > legend,html:lang(
 .hero .lead{margin:var(--s5) auto var(--s6);color:#dfe6f2;max-width:560px;text-wrap:balance}
 .ctas{display:flex;gap:var(--s3);flex-wrap:wrap;justify-content:center}
 
-.who{padding:var(--s9) 0}
+.who{padding:var(--s9) 0;overflow-x:clip}
 .who-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--s9)}
-/* one row each: business has its photo on the left, homes on the right. Each photo runs out to its screen
-   edge and fades toward the text beside it, so it has no box around it */
-.door{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:var(--s8);align-items:center}
-.door:last-child{grid-template-columns:minmax(0,5fr) minmax(0,7fr)}
-.door:last-child img{order:1}
-.who{--bleed:max(var(--s6),calc((100vw - 1280px) / 2 + var(--s6)));overflow-x:clip}
-.door:first-child img{margin-left:calc(-1 * var(--bleed));width:calc(100% + var(--bleed))}
-.door:last-child img{margin-right:calc(-1 * var(--bleed));width:calc(100% + var(--bleed))}
-.door img{--fade:right;display:block;height:clamp(420px,42vw,600px);object-fit:cover;
-  -webkit-mask-image:linear-gradient(to var(--fade),#000 70%,transparent 100%);mask-image:linear-gradient(to var(--fade),#000 70%,transparent 100%)}
-.door:last-child img{--fade:left}
-.door-body{display:flex;flex-direction:column}
+/* one above the other, each a photo across the whole screen that fades into its centered words */
+.door{display:flex;flex-direction:column;align-items:center;gap:var(--s5)}
+.door img{display:block;width:100vw;max-width:none;height:clamp(420px,39vw,680px);object-fit:cover;
+  -webkit-mask-image:linear-gradient(to bottom,#000 60%,transparent 100%);mask-image:linear-gradient(to bottom,#000 60%,transparent 100%)}
+.door-body{display:flex;flex-direction:column;align-items:center;width:100%;max-width:560px;text-align:center}
 .door h2{margin:0;font:200 var(--t-h2)/1.1 var(--sans);letter-spacing:-.04em}
 .door .for{margin:var(--s3) 0 var(--s5);color:var(--muted)}
-.door ul{list-style:none;margin:0 0 var(--s5);padding:0}
+.door ul{list-style:none;margin:0 0 var(--s5);padding:0;width:100%}
 .door li{padding:var(--s4) 0;border-top:1px solid var(--line)}
 .door li:last-child{border-bottom:1px solid var(--line)}
-.door .go{align-self:flex-start;font:500 var(--t-ui)/1 var(--sans);color:var(--blue);text-decoration:none;display:inline-flex;gap:var(--s2);align-items:center;min-height:48px}
+.door .go{font:500 var(--t-ui)/1 var(--sans);color:var(--blue);text-decoration:none;display:inline-flex;gap:var(--s2);align-items:center;min-height:48px}
 .door .go:hover{text-decoration:underline;text-underline-offset:6px}
 .door .go:active{color:var(--blue-press)}
 
@@ -151,11 +144,8 @@ html:lang(vi) .field > label:not(.drop),html:lang(vi) .field > legend,html:lang(
   .hero{min-height:0;padding:var(--s8) 0}
   .who{padding:var(--s8) 0}
   .who-grid{gap:var(--s8)}
-  .who{--bleed:var(--s5)}
-  .door,.door:last-child{grid-template-columns:minmax(0,1fr);gap:var(--s5)}
-  .door img,.door:last-child img{order:0;height:auto;aspect-ratio:3/2}
-  .door img{-webkit-mask-image:linear-gradient(to bottom,#000 55%,transparent 100%);mask-image:linear-gradient(to bottom,#000 55%,transparent 100%)}
-  .door:first-child img,.door:last-child img{margin-inline:calc(-1 * var(--bleed));width:calc(100% + 2 * var(--bleed))}
+  .door img{height:auto;aspect-ratio:3/2;-webkit-mask-image:linear-gradient(to bottom,#000 55%,transparent 100%);mask-image:linear-gradient(to bottom,#000 55%,transparent 100%)}
+  .door-body{align-items:flex-start;max-width:none;text-align:left}
 }
 
 /* inner pages (residential, business, privacy, sent): the title shares the first screen with the page's main list,
