@@ -1,12 +1,13 @@
 import type { Metadata } from 'next'
+import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { Header } from '@/components/Header'
 import { Footer } from '@/components/Footer'
 import { PhoneOrEmail } from '@/components/PhoneOrEmail'
 import { BusinessForm } from '@/components/business/BusinessForm'
 import { site } from '@/config/site'
+import { hasLocale, localePath } from '@/i18n/locales'
 import { getDictionary } from '@/i18n/get-dictionary'
-import { hasLocale } from '@/i18n/locales'
 import { pageMetadata } from '@/lib/seo'
 
 export async function generateMetadata({ params }: PageProps<'/[lang]/business'>): Promise<Metadata> {
@@ -41,6 +42,7 @@ export default async function Business({ params }: PageProps<'/[lang]/business'>
           <div className="part-body">
             <p>{b.accountIntro}</p>
             <p>{b.accountSchedule}</p>
+            <p>{b.haveAccount} <Link href={localePath(lang, '/account/login')}>{b.logIn}</Link></p>
             <BusinessForm locale={lang} dict={dict.businessForm} photos={dict.quote.photos} errors={dict.formErrors} phone={site.phone} />
             <p>
               {b.accountCall} <PhoneOrEmail dict={dict.contact} />.

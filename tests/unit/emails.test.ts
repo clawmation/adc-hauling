@@ -36,6 +36,8 @@ const quote: QuoteRow = {
   customerNotifiedAt: null,
   lastAttemptAt: null,
   failureReportedAt: null,
+  isDemo: false,
+  companyId: null,
 }
 const o = { from: 'ADC Hauling <quotes@example.com>', to: 'owner@example.com' }
 const o2 = {

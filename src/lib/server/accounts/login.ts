@@ -27,9 +27,20 @@ export const checkPassword: CheckPassword = async (email, password) => {
   return data.user.id
 }
 
+/**
+ * Counts a login try; false once this address has made too many this hour. Counted apart from
+ * quote requests, which use the plain hash, and only by address: a limit per email would let
+ * anyone lock the owner out.
+ */
+export function hitLoginLimit(db: SupabaseClient, headers: Headers, ipSalt: string, now: Date): Promise<boolean> {
+  return hitRateLimit(db, hashIp(`login:${clientIp(headers)}`, ipSalt), now, LOGINS_PER_HOUR)
+}
+
 const loginSchema = z.object({ email: z.string().trim().toLowerCase().min(1).max(320), password: z.string().min(1).max(200) })
 
 export type LoginError = 'wrong' | 'limited' | 'down'
+/** What the login form gets back. */
+export type LoginState = { error: LoginError | null; email: string }
 export type LoginResult = { ok: true; user: AppUser; token: string; expiresAt: Date } | { ok: false; error: LoginError }
 
 /**
@@ -44,10 +55,7 @@ export async function login(
   const parsed = loginSchema.safeParse(input)
   if (!parsed.success) return { ok: false, error: 'wrong' }
   try {
-    // Counted apart from quote requests, which use the plain hash. Only by address: a limit per
-    // email would let anyone lock the owner out.
-    const key = hashIp(`login:${clientIp(deps.headers)}`, deps.ipSalt)
-    if (!(await hitRateLimit(deps.db, key, deps.now(), LOGINS_PER_HOUR))) return { ok: false, error: 'limited' }
+    if (!(await hitLoginLimit(deps.db, deps.headers, deps.ipSalt, deps.now()))) return { ok: false, error: 'limited' }
     const authUserId = await deps.checkPassword(parsed.data.email, parsed.data.password)
     const user = authUserId ? await userForLogin(deps.db, authUserId) : null
     if (!user || !allowed(user)) return { ok: false, error: 'wrong' }

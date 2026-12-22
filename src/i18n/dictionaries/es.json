@@ -85,7 +85,9 @@
     "accountHeading": "Abra una cuenta para negocios",
     "accountIntro": "Cuéntenos de su empresa y sus lugares de trabajo. Le respondemos con precios.",
     "accountSchedule": "Trabajos de una sola vez, o recogidas cada semana, cada dos semanas o cada mes.",
-    "accountCall": "¿Prefiere hablar con nosotros? Llame al"
+    "accountCall": "¿Prefiere hablar con nosotros? Llame al",
+    "haveAccount": "¿Ya tiene cuenta?",
+    "logIn": "Inicie sesión"
   },
   "quote": {
     "title": "Pida un precio: ADC Hauling",
@@ -197,6 +199,7 @@
     "keep": {
       "requests": "Solicitudes y fotos: 12 meses.",
       "unsent": "Fotos de una solicitud no enviada: 2 días.",
+      "accounts": "Cuentas de empresa: mientras la cuenta esté abierta.",
       "sooner": "Menos tiempo, si usted lo pide."
     },
     "deleteHeading": "Pida que lo borremos",
@@ -238,6 +241,77 @@
     "body": "Puede que la página se haya movido o que la dirección tenga un error.",
     "home": "Volver al inicio",
     "quote": "Pida un precio"
+  },
+  "account": {
+    "title": "Cuenta de empresa: ADC Hauling",
+    "demo": "Acceso de prueba: todo lo que ve aquí son datos de ejemplo.",
+    "nav": "Cuenta",
+    "pickups": "Recogidas",
+    "sites": "Sitios",
+    "details": "Datos",
+    "logout": "Cerrar sesión",
+    "login": {
+      "heading": "Acceso para empresas",
+      "lead": "Vea sus recogidas y precios, y pida una nueva.",
+      "email": "Correo electrónico",
+      "password": "Contraseña",
+      "submit": "Iniciar sesión",
+      "busy": "Iniciando sesión…",
+      "wrong": "El correo y la contraseña no coinciden. Revise los dos e intente de nuevo.",
+      "limited": "Demasiados intentos. Espere una hora e intente de nuevo.",
+      "down": "El acceso no funciona en este momento. Intente de nuevo en unos minutos.",
+      "noAccount": "¿Todavía no tiene cuenta?",
+      "open": "Abra una",
+      "forgot": "¿Olvidó su contraseña? Llame al"
+    },
+    "password": {
+      "heading": "Elija una contraseña",
+      "lead": "Use al menos 10 caracteres. Desde ahora iniciará sesión con ella y con su correo.",
+      "password": "Contraseña nueva",
+      "again": "La misma contraseña otra vez",
+      "submit": "Guardar e iniciar sesión",
+      "busy": "Guardando…",
+      "link": "Este enlace venció o ya se usó. Pídanos uno nuevo.",
+      "short": "Use al menos 10 caracteres.",
+      "weak": "Elija otra contraseña. Esta es demasiado larga o fácil de adivinar.",
+      "mismatch": "Las dos contraseñas son diferentes."
+    },
+    "pickup": {
+      "request": "Pedir una recogida",
+      "empty": "Todavía no hay recogidas.",
+      "sent": "Recibimos su solicitud. Le responderemos con un precio.",
+      "sentOn": "Enviada: {date}",
+      "day": "Recogida: {date}",
+      "noDescription": "Sin descripción",
+      "status": {
+        "new": "Esperando precio",
+        "quoted": "Precio listo",
+        "scheduled": "Programada",
+        "done": "Terminada",
+        "declined": "Rechazada"
+      },
+      "call": "Para aceptar un precio o cambiar algo, llame al",
+      "lead": "Elija el sitio y agregue fotos si las tiene. Le responderemos con un precio.",
+      "site": "Sitio",
+      "siteChoose": "Elija un sitio",
+      "noSites": "Primero agregue un sitio, para saber adónde ir.",
+      "addSite": "Agregar un sitio",
+      "send": "Enviar solicitud"
+    },
+    "site": {
+      "lead": "Los lugares donde recogemos.",
+      "empty": "Todavía no hay sitios.",
+      "remove": "Quitar",
+      "address": "Dirección, ciudad y código postal",
+      "add": "Agregar un sitio",
+      "adding": "Agregando…"
+    },
+    "detail": {
+      "lead": "A quién contactamos y cada cuánto nos necesita.",
+      "save": "Guardar",
+      "saving": "Guardando…",
+      "saved": "Guardado."
+    }
   },
   "email": {
     "subject": "ADC Hauling recibió su solicitud",

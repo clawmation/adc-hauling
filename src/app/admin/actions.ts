@@ -3,15 +3,15 @@ import { refresh, revalidatePath } from 'next/cache'
 import { headers } from 'next/headers'
 import { redirect } from 'next/navigation'
 import { jobSchema } from '@/lib/admin/jobs'
-import { approveBusiness, setApplicationDeclined, updateJob } from '@/lib/server/accounts/admin-repo'
+import { approveBusiness, setApplicationDeclined, setCompanyActive, updateJob } from '@/lib/server/accounts/admin-repo'
 import { endSession, requireOwner, setSessionCookie } from '@/lib/server/accounts/current-user'
-import { checkPassword, login, type LoginError } from '@/lib/server/accounts/login'
+import { checkPassword, login, type LoginState } from '@/lib/server/accounts/login'
+import { createLoginLink } from '@/lib/server/accounts/login-links'
+import { localePath } from '@/i18n/locales'
 import { requireEnv } from '@/lib/server/env'
 import { createServiceClient } from '@/lib/server/supabase'
 
 // Anyone can post to an action, so each one checks the session itself and reads only what it needs.
-
-export type LoginState = { error: LoginError | null; email: string }
 
 export async function ownerLogin(_: LoginState, form: FormData): Promise<LoginState> {
   const email = String(form.get('email') ?? '')
@@ -62,5 +62,30 @@ export async function approve(id: string): Promise<void> {
 export async function setDeclined(id: string, declined: boolean): Promise<void> {
   const user = await requireOwner()
   await setApplicationDeclined(createServiceClient(), user.isDemo, id, declined)
+  refresh()
+}
+
+export type LinkState = { path: string; email: string } | { error: string } | null
+
+const LINK_ERRORS = {
+  no_email: 'This business has no email yet, so it can’t log in.',
+  taken: 'Another business already logs in with this email.',
+  off: 'Turn this business back on first.',
+  gone: 'This business is no longer here.',
+}
+
+/** A one-time link the owner sends the business, to pick its password. */
+export async function makeLoginLink(companyId: string): Promise<LinkState> {
+  const user = await requireOwner()
+  const db = createServiceClient()
+  const link = await createLoginLink(db, user.isDemo, companyId, new Date())
+  if (!link.ok) return { error: LINK_ERRORS[link.error] }
+  // After #, so the token never reaches a server log.
+  return { path: `${localePath(link.locale, '/account/password')}#${link.token}`, email: link.email }
+}
+
+export async function setCompanyAccess(companyId: string, active: boolean): Promise<void> {
+  const user = await requireOwner()
+  await setCompanyActive(createServiceClient(), user.isDemo, companyId, active)
   refresh()
 }

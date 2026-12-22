@@ -41,6 +41,10 @@ export type QuoteRow = {
   lastAttemptAt: string | null
   /** When the heartbeat monitor accepted a failure report naming this `failed` request. */
   failureReportedAt: string | null
+  /** Sample data for the demo login; never shown to the owner or emailed about. */
+  isDemo: boolean
+  /** The company account that asked for this pickup, or that this application became. */
+  companyId: string | null
 }
 
 export type PhotoRecord = {
@@ -107,11 +111,18 @@ const toPhoto = (row: object) => rekey(row, camel) as PhotoRecord
 
 export async function createQuote(
   db: SupabaseClient,
-  q: { locale: Locale; kind: QuoteKind; tokenHash: string; ipHash: string },
+  q: { locale: Locale; kind: QuoteKind; tokenHash: string; ipHash: string; companyId?: string; isDemo?: boolean },
 ): Promise<{ id: string }> {
   const { data } = await db
     .from('quote_requests')
-    .insert({ locale: q.locale, kind: q.kind, submit_token_hash: q.tokenHash, ip_hash: q.ipHash })
+    .insert({
+      locale: q.locale,
+      kind: q.kind,
+      submit_token_hash: q.tokenHash,
+      ip_hash: q.ipHash,
+      company_id: q.companyId ?? null,
+      is_demo: q.isDemo ?? false,
+    })
     .select('id')
     .single()
     .throwOnError()

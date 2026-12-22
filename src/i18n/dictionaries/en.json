@@ -85,7 +85,9 @@
     "accountHeading": "Open a business account",
     "accountIntro": "Tell us about your company and sites. We reply with pricing.",
     "accountSchedule": "One-time jobs, or pickups weekly, every two weeks or monthly.",
-    "accountCall": "Rather talk it through? Call"
+    "accountCall": "Rather talk it through? Call",
+    "haveAccount": "Have an account?",
+    "logIn": "Log in"
   },
   "quote": {
     "title": "Request a quote: ADC Hauling",
@@ -197,6 +199,7 @@
     "keep": {
       "requests": "Requests and photos: 12 months.",
       "unsent": "Photos from an unsent request: 2 days.",
+      "accounts": "Business accounts: as long as the account is open.",
       "sooner": "Sooner, if you ask."
     },
     "deleteHeading": "Ask us to delete it",
@@ -238,6 +241,77 @@
     "body": "The page may have moved, or the address may be mistyped.",
     "home": "Back to home",
     "quote": "Get a quote"
+  },
+  "account": {
+    "title": "Business account: ADC Hauling",
+    "demo": "Demo login: everything here is sample data.",
+    "nav": "Account",
+    "pickups": "Pickups",
+    "sites": "Sites",
+    "details": "Details",
+    "logout": "Log out",
+    "login": {
+      "heading": "Business login",
+      "lead": "See your pickups and prices, and ask for a new one.",
+      "email": "Email",
+      "password": "Password",
+      "submit": "Log in",
+      "busy": "Logging in…",
+      "wrong": "That email and password don’t match. Check both and try again.",
+      "limited": "Too many tries. Wait an hour, then try again.",
+      "down": "Login isn’t working right now. Try again in a few minutes.",
+      "noAccount": "No account yet?",
+      "open": "Open one",
+      "forgot": "Forgot your password? Call"
+    },
+    "password": {
+      "heading": "Pick a password",
+      "lead": "Use at least 10 characters. You’ll log in with it and your email from now on.",
+      "password": "New password",
+      "again": "Same password again",
+      "submit": "Save and log in",
+      "busy": "Saving…",
+      "link": "This link has expired or was already used. Ask us for a new one.",
+      "short": "Use at least 10 characters.",
+      "weak": "Pick a different password. This one is too long or too easy to guess.",
+      "mismatch": "The two passwords are different."
+    },
+    "pickup": {
+      "request": "Request a pickup",
+      "empty": "No pickups yet.",
+      "sent": "We have your request. We’ll reply with a price.",
+      "sentOn": "Sent {date}",
+      "day": "Pickup {date}",
+      "noDescription": "No description",
+      "status": {
+        "new": "Waiting for a price",
+        "quoted": "Price ready",
+        "scheduled": "Scheduled",
+        "done": "Done",
+        "declined": "Declined"
+      },
+      "call": "To accept a price or change anything, call",
+      "lead": "Pick the site and add photos if you have them. We’ll reply with a price.",
+      "site": "Site",
+      "siteChoose": "Choose a site",
+      "noSites": "Add a site first, so we know where to go.",
+      "addSite": "Add a site",
+      "send": "Send request"
+    },
+    "site": {
+      "lead": "The places we pick up from.",
+      "empty": "No sites yet.",
+      "remove": "Remove",
+      "address": "Street address, city and ZIP code",
+      "add": "Add a site",
+      "adding": "Adding…"
+    },
+    "detail": {
+      "lead": "Who we contact, and how often you need us.",
+      "save": "Save",
+      "saving": "Saving…",
+      "saved": "Saved."
+    }
   },
   "email": {
     "subject": "ADC Hauling has your request",

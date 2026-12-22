@@ -1,6 +1,8 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
+import { setCompanyAccess } from '@/app/admin/actions'
 import { AdminHeader } from '@/components/admin/AdminHeader'
+import { LoginLink } from '@/components/admin/LoginLink'
 import { formatMoment, formatPhone } from '@/lib/admin/jobs'
 import { listCompanies, listRequests, type RequestSummary } from '@/lib/server/accounts/admin-repo'
 import { requireOwner } from '@/lib/server/accounts/current-user'
@@ -62,6 +64,13 @@ export default async function Businesses() {
                     {c.email && <a href={`mailto:${c.email}`}>{c.email}</a>}
                   </p>
                   {c.sites.length > 0 && <ul>{c.sites.map((s, i) => <li key={i}>{s}</li>)}</ul>}
+                  <div className="access">
+                    <p>{!c.active ? 'Login turned off.' : c.loginEmail ? `Logs in with ${c.loginEmail}.` : 'Has no password yet.'}</p>
+                    {c.active && <LoginLink companyId={c.id} reset={c.loginEmail !== null} />}
+                    <form action={setCompanyAccess.bind(null, c.id, !c.active)}>
+                      <button className="link-btn" type="submit">{c.active ? 'Turn login off' : 'Turn login on'}</button>
+                    </form>
+                  </div>
                 </li>
               ))}
             </ul>

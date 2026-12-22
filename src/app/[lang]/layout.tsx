@@ -1,9 +1,9 @@
 import type { Metadata } from 'next'
-import { Analytics } from '@vercel/analytics/next'
 import { notFound } from 'next/navigation'
 import { hasLocale, locales } from '@/i18n/locales'
 import { localBusinessJsonLd } from '@/lib/seo'
 import { siteUrl } from '@/lib/site-url'
+import { SiteAnalytics } from '@/components/SiteAnalytics'
 import { sans } from '@/app/fonts'
 // gstack-lint-disable overflow-x-unclipped: globals.css sets overflow-x: clip on html and body, and the static pass does not follow this import
 import '@/styles/globals.css'
@@ -26,7 +26,7 @@ export default async function RootLayout({ children, params }: LayoutProps<'/[la
       <body>
         {children}
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(localBusinessJsonLd()) }} />
-        <Analytics />
+        <SiteAnalytics />
       </body>
     </html>
   )

@@ -156,6 +156,19 @@ export const businessAccountSchema = z.object({
   notes: optionalText(1000),
 }, REQ)
 
+/** A pickup asked for from a business account: the company and the site's address come from the account. */
+export const pickupSchema = z.object({
+  siteId: z.uuid(REQ),
+  description: jobSchema.shape.description,
+  preferredDate: jobSchema.shape.preferredDate,
+}, REQ)
+
+/** What a business customer can change about its account. */
+export const companyDetailsSchema = businessAccountSchema.pick({ name: true, phone: true, email: true, frequency: true })
+
+export const siteSchema = z.object({ address: text(200) }, REQ)
+
+export type CompanyDetails = z.infer<typeof companyDetailsSchema>
 export type QuoteFields = z.infer<typeof quoteFieldsSchema>
 export type BusinessAccountFields = z.infer<typeof businessAccountSchema>
 
@@ -194,7 +207,7 @@ export const photoManifestSchema = photoList(photoManifestEntrySchema, 0)
 export const startRequestSchema = z.discriminatedUnion('action', [
   z.object({
     action: z.literal('start', REQ),
-    form: z.enum(['quote', 'business_account'], REQ),
+    form: z.enum(['quote', 'business_account', 'pickup'], REQ),
     locale: z.enum(locales, REQ),
     website: z.literal('', REQ),
     photos: photoList(photoRequestSchema, 0),
@@ -218,6 +231,12 @@ export const submitRequestSchema = z.discriminatedUnion('form', [
     form: z.literal('business_account', REQ),
     submitToken: z.string(REQ).min(1, REQ),
     fields: businessAccountSchema,
+    photos: photoList(photoManifestEntrySchema, 0),
+  }, REQ),
+  z.object({
+    form: z.literal('pickup', REQ),
+    submitToken: z.string(REQ).min(1, REQ),
+    fields: pickupSchema,
     photos: photoList(photoManifestEntrySchema, 0),
   }, REQ),
 ], REQ)

@@ -78,3 +78,27 @@
   .job-state{grid-row:1 / span 2;grid-column:2;align-items:flex-end}
   .facts > div{grid-template-columns:minmax(0,1fr);gap:0}
 }
+
+/* the business pages (/account) share all of the above */
+.adm-hdr .lang{margin-left:0;font-size:var(--t-ui)}
+.login .lead{margin:var(--s3) 0 0;color:var(--muted);font-size:var(--t-body)}
+.aside{margin:var(--s5) 0 0;color:var(--muted);font-size:var(--t-ui)}
+.aside a{color:var(--blue);text-decoration:none}
+.aside a:hover{text-decoration:underline;text-underline-offset:4px}
+.adm-top{display:flex;align-items:flex-end;justify-content:space-between;gap:var(--s4);margin-bottom:var(--s6)}
+.adm-narrow{max-width:640px}
+.adm-narrow .card{margin-top:var(--s6)}
+.adm-narrow > .btn{margin-top:var(--s5)}
+.adm-narrow .card > .btn{justify-self:start}
+.notice{margin:0 0 var(--s5);padding:var(--s3) var(--s4);border-radius:var(--r-field);background:var(--panel);font-size:var(--t-ui)}
+.jobs .job{display:grid;grid-template-columns:minmax(0,1fr) 190px 200px;gap:var(--s5);align-items:start;padding:var(--s4) 0;font-size:var(--t-ui)}
+.sites{list-style:none;margin:var(--s5) 0 0;padding:0}
+.sites li{display:flex;align-items:center;justify-content:space-between;gap:var(--s4);padding:var(--s3) 0;border-top:1px solid var(--line);font-size:var(--t-ui)}
+.sites li:last-child{border-bottom:1px solid var(--line)}
+.sites li > span{min-width:0;overflow-wrap:anywhere}
+.access{display:grid;gap:var(--s3);margin-top:var(--s4);padding-top:var(--s4);border-top:1px solid var(--line)}
+.access .btn{justify-self:start;align-self:flex-start}
+@media (max-width:640px){
+  .adm-top{flex-direction:column;align-items:stretch}
+  .jobs .job{grid-template-columns:minmax(0,1fr) auto;gap:var(--s2) var(--s4)}
+}

@@ -3,11 +3,11 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import type { JobFields, JobStatus } from '@/lib/admin/jobs'
 import { signedUrls } from '../photo-storage'
 import type { QuoteRow } from '../quotes-repo'
+import { isUuid } from './ids'
 
 // Every query here takes `demo` from the signed-in user and filters on it, so the demo login never
 // sees or changes a real row, and the owner never sees a demo one.
 
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 const LIST_LIMIT = 500
 const PHOTO_URL_SECONDS = 3600
 /** Submitted requests; `uploading` ones are still being filled in. */
@@ -39,8 +39,11 @@ export type Company = {
   contactName: string | null
   phone: string | null
   email: string | null
-  frequency: QuoteRow['frequency']
   sites: string[]
+  /** Off means its people can't log in. */
+  active: boolean
+  /** The email it logs in with, once it has picked a password. */
+  loginEmail: string | null
 }
 
 const SUMMARY =
@@ -77,7 +80,7 @@ export async function listRequests(db: SupabaseClient, demo: boolean, which: 'qu
 
 /** One submitted request with links to its photos (good for an hour), or null when this user has no such request. */
 export async function getRequest(db: SupabaseClient, demo: boolean, id: string): Promise<RequestDetail | null> {
-  if (!UUID.test(id)) return null
+  if (!isUuid(id)) return null
   const { data: r } = await db
     .from('quote_requests')
     .select(
@@ -119,7 +122,7 @@ export async function getRequest(db: SupabaseClient, demo: boolean, id: string):
 
 /** Saves the owner's status, price and date. False when this user has no such quote request. */
 export async function updateJob(db: SupabaseClient, demo: boolean, id: string, job: JobFields): Promise<boolean> {
-  if (!UUID.test(id)) return false
+  if (!isUuid(id)) return false
   const { data } = await db
     .from('quote_requests')
     .update({ job_status: job.status, price_cents: job.price, scheduled_date: job.date })
@@ -134,14 +137,14 @@ export async function updateJob(db: SupabaseClient, demo: boolean, id: string, j
 
 /** Makes a company from an account application; its id, or null when there is none to approve. */
 export async function approveBusiness(db: SupabaseClient, demo: boolean, id: string): Promise<string | null> {
-  if (!UUID.test(id)) return null
+  if (!isUuid(id)) return null
   const { data } = await db.rpc('approve_business', { p_id: id, p_demo: demo }).throwOnError()
   return data
 }
 
 /** Declines an application that has not been approved, or puts a declined one back. */
 export async function setApplicationDeclined(db: SupabaseClient, demo: boolean, id: string, declined: boolean): Promise<boolean> {
-  if (!UUID.test(id)) return false
+  if (!isUuid(id)) return false
   const { data } = await db
     .from('quote_requests')
     .update({ job_status: declined ? 'declined' : 'new' })
@@ -158,7 +161,7 @@ export async function setApplicationDeclined(db: SupabaseClient, demo: boolean, 
 export async function listCompanies(db: SupabaseClient, demo: boolean): Promise<Company[]> {
   const { data } = await db
     .from('companies')
-    .select('id, name, contact_name, phone, email, frequency, company_sites(address, created_at)')
+    .select('id, name, contact_name, phone, email, active, company_sites(address, active, created_at), app_users(email, role, auth_user_id)')
     .eq('is_demo', demo)
     .order('name')
     .limit(LIST_LIMIT)
@@ -169,7 +172,14 @@ export async function listCompanies(db: SupabaseClient, demo: boolean): Promise<
     contactName: c.contact_name,
     phone: c.phone,
     email: c.email,
-    frequency: c.frequency,
-    sites: [...c.company_sites].sort((a, b) => a.created_at.localeCompare(b.created_at)).map((s) => s.address as string),
+    active: c.active,
+    loginEmail: c.app_users.find((u) => u.role === 'customer' && u.auth_user_id)?.email ?? null,
+    sites: c.company_sites.filter((s) => s.active).sort((a, b) => a.created_at.localeCompare(b.created_at)).map((s) => s.address as string),
   }))
+}
+
+/** Turns a company's logins off, at once and for every browser, or back on. */
+export async function setCompanyActive(db: SupabaseClient, demo: boolean, id: string, active: boolean): Promise<void> {
+  if (!isUuid(id)) return
+  await db.from('companies').update({ active }).eq('id', id).eq('is_demo', demo).throwOnError()
 }

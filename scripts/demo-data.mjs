@@ -1,4 +1,4 @@
-// The demo login's sample data: one company with two sites, a few requests and one application
+// The demo logins' sample data: one company with two sites, a few requests and one application
 // waiting for approval. Every row has is_demo set, so the owner's own pages never show it, and
 // every request is already `notified`, so no email is ever sent for it.
 import { readFileSync } from 'node:fs'

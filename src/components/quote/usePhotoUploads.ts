@@ -48,7 +48,7 @@ async function post(body: unknown): Promise<{ status: number; json: unknown }> {
 }
 
 export function usePhotoUploads(o: {
-  form: 'quote' | 'business_account'
+  form: 'quote' | 'business_account' | 'pickup'
   locale: Locale
   honeypot: RefObject<HTMLInputElement | null>
 }) {

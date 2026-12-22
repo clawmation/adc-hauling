@@ -1,7 +1,9 @@
 import type { Metadata } from 'next'
 import { redirect } from 'next/navigation'
-import { LoginForm } from '@/components/admin/LoginForm'
+import { ownerLogin } from '@/app/admin/actions'
+import { LoginForm } from '@/components/account/LoginForm'
 import { site } from '@/config/site'
+import { getDictionary } from '@/i18n/get-dictionary'
 import { currentUser } from '@/lib/server/accounts/current-user'
 
 export const metadata: Metadata = { title: 'Log in' }
@@ -15,7 +17,7 @@ export default async function OwnerLogin() {
         <img src="/images/logo.png" width={720} height={254} alt={site.name} />
       </picture>
       <h1>Log in</h1>
-      <LoginForm />
+      <LoginForm action={ownerLogin} text={(await getDictionary('en')).account.login} />
     </main>
   )
 }

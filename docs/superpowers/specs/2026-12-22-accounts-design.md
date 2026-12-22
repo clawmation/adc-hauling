@@ -16,7 +16,7 @@ Customer (`/account`, all three languages), second:
 - Their own pickups, sites and prices. They can ask for a pickup at a saved site, with photos, and edit their contact details.
 - No self sign-up. The owner approves a company, then sends it a one-time link where the customer picks a password. The same link resets a password, since email is off.
 
-Demo: a dev login sees both sides, with sample data only.
+Demo: two logins, one for each side, with sample data only.
 
 ## How
 

@@ -1,8 +1,11 @@
-// Creates a login for the site's private pages, or gives an existing one a new password:
+// Creates logins for the site's private pages, or gives existing ones a new password:
 //   npm run create-login -- owner   your own login, which sees the real requests
-//   npm run create-login -- dev     a demo login, which sees sample data only
-// It asks for the email and the password. The password is never shown, logged or stored here:
-// it goes straight to Supabase.
+//   npm run create-login -- dev     two demo logins with sample data only: one for the owner's
+//                                   pages and one for the business pages, with one new password
+//                                   that it makes up and shows once
+// For your own login it asks for the email and the password, which is never shown, logged or
+// stored here: it goes straight to Supabase.
+import { randomBytes } from 'node:crypto'
 import { existsSync } from 'node:fs'
 import { createInterface } from 'node:readline/promises'
 import { Writable } from 'node:stream'
@@ -18,7 +21,7 @@ function stop(message) {
 
 const kind = process.argv[2]
 if (process.argv.length !== 3 || !['owner', 'dev'].includes(kind)) stop('Usage: npm run create-login -- owner   (or: dev)')
-if (!process.stdin.isTTY) stop('Run this in a terminal, so you can type the password.')
+if (!process.stdin.isTTY) stop('Run this in a terminal, so only you see the password.')
 
 const envFile = new URL('../.env.local', import.meta.url)
 if (existsSync(envFile)) process.loadEnvFile(envFile)
@@ -43,53 +46,67 @@ async function askHidden(question) {
 }
 
 console.log(`This changes the live database (${new URL(url).hostname}).`)
-const email = (await rl.question('Email: ')).trim().toLowerCase()
-if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) stop('That is not an email address.')
-const password = await askHidden(`Password (at least ${MIN_PASSWORD} characters, not shown): `)
-if (password.length < MIN_PASSWORD) stop(`Use at least ${MIN_PASSWORD} characters.`)
-if ((await askHidden('Same password again: ')) !== password) stop('The two passwords are different. Nothing was changed.')
+const isDemo = kind === 'dev'
+let email = null
+let password = randomBytes(12).toString('hex')
+if (!isDemo) {
+  email = (await rl.question('Email: ')).trim().toLowerCase()
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) stop('That is not an email address.')
+  password = await askHidden(`Password (at least ${MIN_PASSWORD} characters, not shown): `)
+  if (password.length < MIN_PASSWORD) stop(`Use at least ${MIN_PASSWORD} characters.`)
+  if ((await askHidden('Same password again: ')) !== password) stop('The two passwords are different. Nothing was changed.')
+}
 
 const db = createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } })
 
-async function findAuthUser() {
+async function findAuthUser(address) {
   for (let page = 1; ; page++) {
     const { data, error } = await db.auth.admin.listUsers({ page, perPage: 1000 })
     if (error) throw error
-    const user = data.users.find((u) => u.email === email)
+    const user = data.users.find((u) => u.email === address)
     if (user || data.users.length < 1000) return user ?? null
   }
 }
 
-try {
-  const isDemo = kind === 'dev'
-  const existing = await findAuthUser()
+async function saveLogin(address, role, companyId) {
+  const existing = await findAuthUser(address)
   if (existing) {
     const { data: user } = await db.from('app_users').select('id, role, is_demo').eq('auth_user_id', existing.id).maybeSingle().throwOnError()
-    if (user && (user.role !== 'owner' || user.is_demo !== isDemo)) stop('That email already has a different kind of login. Use another email. Nothing was changed.')
-    if (!user && (await rl.question('That email is already a Supabase user with no access to this site. Give it a new password and access? Type yes: ')).trim() !== 'yes')
-      stop('Nothing was changed.')
+    if (user && (user.role !== role || user.is_demo !== isDemo)) stop(`${address} already has a different kind of login. Use another email.`)
+    if (!user && (await rl.question(`${address} is already a Supabase user with no access to this site. Give it a new password and access? Type yes: `)).trim() !== 'yes')
+      stop(`${address} was not changed.`)
   }
-  rl.close()
-  const companyId = isDemo ? await seedDemo(db) : null
-
   let authId = existing?.id
   if (existing) {
     const { error } = await db.auth.admin.updateUserById(existing.id, { password })
     if (error) throw error
   } else {
-    const { data, error } = await db.auth.admin.createUser({ email, password, email_confirm: true })
+    const { data, error } = await db.auth.admin.createUser({ email: address, password, email_confirm: true })
     if (error) throw error
     authId = data.user.id
   }
   const { data: user } = await db
     .from('app_users')
-    .upsert({ auth_user_id: authId, email, role: 'owner', is_demo: isDemo, company_id: companyId }, { onConflict: 'auth_user_id' })
+    .upsert({ auth_user_id: authId, email: address, role, is_demo: isDemo, company_id: companyId }, { onConflict: 'auth_user_id' })
     .select('id')
     .single()
     .throwOnError()
   // A new password logs out every browser that used the old one.
   await db.from('app_sessions').delete().eq('user_id', user.id).throwOnError()
-  console.log(`${existing ? 'New password saved' : 'Login created'} for ${email}. Log in at /admin on the site.`)
+  console.log(`${existing ? 'New password saved' : 'Login created'}: ${address}, at ${role === 'owner' ? '/admin' : '/account'} on the site.`)
+}
+
+try {
+  if (isDemo) {
+    const companyId = await seedDemo(db)
+    // On the business's own domain, so the addresses can't belong to anyone else. Nothing is ever sent to them.
+    await saveLogin('demo-owner@adchauling.com', 'owner', null)
+    await saveLogin('demo-business@adchauling.com', 'customer', companyId)
+    console.log(`\nPassword for both: ${password}\nIt is shown only this once. Run the command again for a new one.`)
+  } else {
+    await saveLogin(email, 'owner', null)
+  }
+  rl.close()
 } catch (e) {
   stop(`Could not finish: ${e.message ?? e}`)
 }

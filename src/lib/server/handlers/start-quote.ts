@@ -1,6 +1,7 @@
 import 'server-only'
 import type { PhotoExt } from '@/lib/photos/types'
 import { startRequestSchema } from '@/lib/validation/quote'
+import type { AppUser } from '../accounts/sessions'
 import { clientIp, hashIp, newSubmitToken, tokenMatches } from '../crypto'
 import type { Deps } from '../deps'
 import { createUploadTargets, type UploadTarget } from '../photo-storage'
@@ -28,12 +29,16 @@ const ERROR_STATUS = {
   token: 401,
   expired: 410,
   too_many_photos: 400,
+  login: 401,
 } as const
 
 type ErrorCode = keyof typeof ERROR_STATUS
 
 // The body names the error only: no validation details and no English text.
 const fail = (error: ErrorCode) => Response.json({ error }, { status: ERROR_STATUS[error] })
+
+/** Pickups an hour from a signed-in business, which may have many sites. */
+const PICKUPS_PER_HOUR = 30
 
 /** Reserves the next photo numbers and signs an upload for each; the browser never picks a number. */
 async function reserveUploads(
@@ -50,9 +55,14 @@ async function reserveUploads(
  * POST /api/quotes.
  * - `start` opens a request (status `uploading`) and returns its id, its submit token and the
  *   signed upload targets for its photos.
+ *   A `pickup` needs a signed-in business and belongs to its company from the start.
  * - `more` adds upload targets to an open request, given its submit token.
  */
-export async function handleStartQuote(req: Request, deps: Deps): Promise<Response> {
+export async function handleStartQuote(
+  req: Request,
+  deps: Deps,
+  getUser: () => Promise<AppUser | null> = async () => null,
+): Promise<Response> {
   // 1. The schema. It also holds the honeypot: `website` must be empty.
   const parsed = startRequestSchema.safeParse(await req.json().catch(() => undefined))
   if (!parsed.success) return fail('invalid')
@@ -60,10 +70,13 @@ export async function handleStartQuote(req: Request, deps: Deps): Promise<Respon
 
   if (input.action === 'start') {
     const ipHash = hashIp(clientIp(req.headers), deps.ipSalt)
-    if (!(await hitRateLimit(deps.db, ipHash, deps.now()))) return fail('rate_limited')
+    const pickup = input.form === 'pickup'
+    const user = pickup ? await getUser() : null
+    if (pickup && !user?.companyId) return fail('login')
+    if (!(await hitRateLimit(deps.db, ipHash, deps.now(), pickup ? PICKUPS_PER_HOUR : undefined))) return fail('rate_limited')
     const { token, hash } = newSubmitToken()
-    const kind = input.form === 'quote' ? 'home' : 'business_account'
-    const { id } = await createQuote(deps.db, { locale: input.locale, kind, tokenHash: hash, ipHash })
+    const kind = ({ quote: 'home', pickup: 'business', business_account: 'business_account' } as const)[input.form]
+    const { id } = await createQuote(deps.db, { locale: input.locale, kind, tokenHash: hash, ipHash, companyId: user?.companyId ?? undefined, isDemo: user?.isDemo })
     const uploads = await reserveUploads(deps, id, input.photos)
     return Response.json({ quoteId: id, submitToken: token, uploads })
   }

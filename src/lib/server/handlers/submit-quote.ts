@@ -2,6 +2,8 @@ import 'server-only'
 import { z } from 'zod'
 import { MAX_PHOTO_N } from '@/lib/photos/types'
 import { issuesToFieldErrors, submitRequestSchema, type MessageKey } from '@/lib/validation/quote'
+import { claimSiteForPickup, markDemoHandled } from '../accounts/customer-repo'
+import type { AppUser } from '../accounts/sessions'
 import { tokenMatches } from '../crypto'
 import type { Deps } from '../deps'
 import { notifyQuote } from '../notify'
@@ -37,7 +39,7 @@ function fieldErrors(error: z.ZodError): Record<string, MessageKey> {
 }
 
 /** The form's fields as columns. Kind stays `business_account` for that form (set at start). */
-function toColumns(input: SubmitInput): SubmitColumns {
+function toColumns(input: Exclude<SubmitInput, { form: 'pickup' }>): SubmitColumns {
   if (input.form === 'business_account') {
     const f = input.fields
     return {
@@ -75,7 +77,12 @@ function toColumns(input: SubmitInput): SubmitColumns {
  * `afterSend` sends the emails; the route runs it after the response. A repeated submit of a
  * request that already left `uploading` is a 200 with nothing to send.
  */
-export async function handleSubmitQuote(req: Request, quoteId: string, deps: Deps): Promise<SubmitResult> {
+export async function handleSubmitQuote(
+  req: Request,
+  quoteId: string,
+  deps: Deps,
+  getUser: () => Promise<AppUser | null> = async () => null,
+): Promise<SubmitResult> {
   // 1. The schema.
   const parsed = submitRequestSchema.safeParse(await req.json().catch(() => undefined))
   if (!parsed.success) return invalid(fieldErrors(parsed.error))
@@ -95,6 +102,7 @@ export async function handleSubmitQuote(req: Request, quoteId: string, deps: Dep
 
   // The form must be the one the request started with.
   if ((input.form === 'business_account') !== (row.kind === 'business_account')) return invalid({ form: 'required' })
+  if ((input.form === 'pickup') !== (row.companyId !== null)) return invalid({ form: 'required' })
 
   // Each photo number must be one this request reserved, and appear once.
   const ns = input.photos.map((p) => p.n)
@@ -116,8 +124,19 @@ export async function handleSubmitQuote(req: Request, quoteId: string, deps: Dep
     .map((p) => p.n)
   if (missing.length > 0) return done({ error: 'photos_missing', missing }, 409)
 
+  // A pickup takes its contact details from the company and its address from one of that company's sites.
+  let columns: SubmitColumns
+  if (input.form === 'pickup') {
+    const user = await getUser()
+    if (!user?.companyId || user.companyId !== row.companyId || user.isDemo !== row.isDemo) return done({ error: 'login' }, 401)
+    const from = await claimSiteForPickup(deps.db, row.id, user.companyId, input.fields.siteId)
+    if (!from) return invalid({ siteId: 'required' })
+    columns = { ...from, description: orNull(input.fields.description), preferredDate: input.fields.preferredDate ?? null }
+  } else columns = toColumns(input)
+
   // 7. Saved at once; false when another submit got there first.
-  if (!(await submitQuote(deps.db, row.id, toColumns(input), photos, deps.now()))) return done({ ok: true })
+  if (!(await submitQuote(deps.db, row.id, columns, photos, deps.now()))) return done({ ok: true })
+  if (row.isDemo) await markDemoHandled(deps.db, row.id)
 
   // 8. Only the submit that saved deletes the files its manifest left out (photos the customer
   // removed), so a losing submit can't delete the saved photos. Best effort: the request is
@@ -128,6 +147,8 @@ export async function handleSubmitQuote(req: Request, quoteId: string, deps: Dep
   } catch (e) {
     console.error('orphan removal failed', row.id, e instanceof Error ? e.name : typeof e)
   }
+
+  if (row.isDemo) return done({ ok: true })
 
   // 9. Never rejects: a failed send stays `new` for the notify cron. Logs no customer data.
   const id = row.id

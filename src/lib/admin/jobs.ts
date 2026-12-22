@@ -61,9 +61,9 @@ export function formatPrice(cents: number): string {
 export const priceInput = (cents: number | null): string =>
   cents === null ? '' : cents % 100 === 0 ? String(cents / 100) : (cents / 100).toFixed(2)
 
-/** A calendar date (YYYY-MM-DD) as `Mon, Dec 28`. */
-export function formatDay(date: string): string {
-  return new Date(`${date}T00:00:00Z`).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'UTC' })
+/** A calendar date (YYYY-MM-DD) as `Mon, Dec 28`, in the language given. */
+export function formatDay(date: string, language = 'en-US'): string {
+  return new Date(`${date}T00:00:00Z`).toLocaleDateString(language, { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'UTC' })
 }
 
 /** A moment as `Dec 22, 3:05 PM`, in Houston's time. */

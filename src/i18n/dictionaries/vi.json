@@ -85,7 +85,9 @@
     "accountHeading": "Mở tài khoản doanh nghiệp",
     "accountIntro": "Quý khách cho biết về công ty và các địa điểm. Chúng tôi sẽ báo giá.",
     "accountSchedule": "Dọn một lần, hoặc đến lấy hằng tuần, hai tuần một lần hay hằng tháng.",
-    "accountCall": "Muốn nói chuyện trực tiếp? Gọi"
+    "accountCall": "Muốn nói chuyện trực tiếp? Gọi",
+    "haveAccount": "Đã có tài khoản?",
+    "logIn": "Đăng nhập"
   },
   "quote": {
     "title": "Yêu cầu báo giá: ADC Hauling",
@@ -197,6 +199,7 @@
     "keep": {
       "requests": "Yêu cầu và hình: 12 tháng.",
       "unsent": "Hình của yêu cầu chưa gửi: 2 ngày.",
+      "accounts": "Tài khoản doanh nghiệp: trong thời gian tài khoản còn mở.",
       "sooner": "Sớm hơn, nếu quý khách yêu cầu."
     },
     "deleteHeading": "Yêu cầu xóa thông tin",
@@ -238,6 +241,77 @@
     "body": "Trang có thể đã đổi chỗ, hoặc địa chỉ bị gõ sai.",
     "home": "Về trang chủ",
     "quote": "Nhận báo giá"
+  },
+  "account": {
+    "title": "Tài khoản doanh nghiệp: ADC Hauling",
+    "demo": "Tài khoản dùng thử: mọi thứ ở đây là dữ liệu mẫu.",
+    "nav": "Tài khoản",
+    "pickups": "Các lần chở",
+    "sites": "Địa điểm",
+    "details": "Thông tin",
+    "logout": "Đăng xuất",
+    "login": {
+      "heading": "Đăng nhập doanh nghiệp",
+      "lead": "Xem các lần chở, giá, và yêu cầu lần chở mới.",
+      "email": "Email",
+      "password": "Mật khẩu",
+      "submit": "Đăng nhập",
+      "busy": "Đang đăng nhập…",
+      "wrong": "Email và mật khẩu không khớp. Vui lòng kiểm tra và thử lại.",
+      "limited": "Quá nhiều lần thử. Vui lòng đợi một giờ rồi thử lại.",
+      "down": "Hiện không đăng nhập được. Vui lòng thử lại sau vài phút.",
+      "noAccount": "Chưa có tài khoản?",
+      "open": "Mở tài khoản",
+      "forgot": "Quên mật khẩu? Gọi"
+    },
+    "password": {
+      "heading": "Chọn mật khẩu",
+      "lead": "Dùng ít nhất 10 ký tự. Từ nay quý vị đăng nhập bằng mật khẩu này và email của mình.",
+      "password": "Mật khẩu mới",
+      "again": "Nhập lại mật khẩu",
+      "submit": "Lưu và đăng nhập",
+      "busy": "Đang lưu…",
+      "link": "Đường dẫn này đã hết hạn hoặc đã được dùng. Vui lòng xin chúng tôi đường dẫn mới.",
+      "short": "Dùng ít nhất 10 ký tự.",
+      "weak": "Vui lòng chọn mật khẩu khác. Mật khẩu này quá dài hoặc quá dễ đoán.",
+      "mismatch": "Hai mật khẩu không giống nhau."
+    },
+    "pickup": {
+      "request": "Yêu cầu chở",
+      "empty": "Chưa có lần chở nào.",
+      "sent": "Chúng tôi đã nhận yêu cầu và sẽ trả lời kèm giá.",
+      "sentOn": "Gửi {date}",
+      "day": "Ngày chở: {date}",
+      "noDescription": "Không có mô tả",
+      "status": {
+        "new": "Đang chờ báo giá",
+        "quoted": "Đã có giá",
+        "scheduled": "Đã hẹn ngày",
+        "done": "Đã xong",
+        "declined": "Đã từ chối"
+      },
+      "call": "Để đồng ý với giá hoặc thay đổi, gọi",
+      "lead": "Chọn địa điểm và thêm hình nếu có. Chúng tôi sẽ trả lời kèm giá.",
+      "site": "Địa điểm",
+      "siteChoose": "Chọn địa điểm",
+      "noSites": "Vui lòng thêm địa điểm trước để chúng tôi biết nơi đến.",
+      "addSite": "Thêm địa điểm",
+      "send": "Gửi yêu cầu"
+    },
+    "site": {
+      "lead": "Những nơi chúng tôi đến chở.",
+      "empty": "Chưa có địa điểm nào.",
+      "remove": "Xóa",
+      "address": "Địa chỉ, thành phố và mã ZIP",
+      "add": "Thêm địa điểm",
+      "adding": "Đang thêm…"
+    },
+    "detail": {
+      "lead": "Người chúng tôi liên lạc và lịch chở của quý vị.",
+      "save": "Lưu",
+      "saving": "Đang lưu…",
+      "saved": "Đã lưu."
+    }
   },
   "email": {
     "subject": "ADC Hauling đã nhận yêu cầu của quý khách",
