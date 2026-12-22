@@ -199,13 +199,6 @@
       "unsent": "Hình của yêu cầu chưa gửi: 2 ngày.",
       "sooner": "Sớm hơn, nếu quý khách yêu cầu."
     },
-    "whoHeading": "Ai xử lý thông tin cho chúng tôi",
-    "who": {
-      "supabase": "Supabase lưu yêu cầu và hình của quý khách.",
-      "vercel": "Vercel vận hành trang web này.",
-      "resend": "Resend gửi email cho chúng tôi.",
-      "analytics": "Vercel Analytics đếm lượt xem trang, không dùng cookie."
-    },
     "deleteHeading": "Yêu cầu xóa thông tin",
     "deleteCall": "Gọi",
     "deleteEmail": "Email",

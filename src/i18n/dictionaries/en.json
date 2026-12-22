@@ -199,13 +199,6 @@
       "unsent": "Photos from an unsent request: 2 days.",
       "sooner": "Sooner, if you ask."
     },
-    "whoHeading": "Who handles it for us",
-    "who": {
-      "supabase": "Supabase stores your request and photos.",
-      "vercel": "Vercel runs this website.",
-      "resend": "Resend sends our emails.",
-      "analytics": "Vercel Analytics counts visits without cookies."
-    },
     "deleteHeading": "Ask us to delete it",
     "deleteCall": "Call",
     "deleteEmail": "Email",

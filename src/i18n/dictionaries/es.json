@@ -199,13 +199,6 @@
       "unsent": "Fotos de una solicitud no enviada: 2 días.",
       "sooner": "Menos tiempo, si usted lo pide."
     },
-    "whoHeading": "Quién lo maneja por nosotros",
-    "who": {
-      "supabase": "Supabase guarda su solicitud y sus fotos.",
-      "vercel": "Vercel mantiene este sitio web en funcionamiento.",
-      "resend": "Resend envía nuestros correos.",
-      "analytics": "Vercel Analytics cuenta las visitas sin usar cookies."
-    },
     "deleteHeading": "Pida que lo borremos",
     "deleteCall": "Llame al",
     "deleteEmail": "Escriba a",
