@@ -10,9 +10,8 @@ Menu names below are the ones the services use today. If a screen looks differen
 
 The site can go live without email. While email is off:
 
-- **Nobody is told when a request comes in.** Open Supabase, then Table Editor, then `quote_requests`, every day. Sort by `submitted_at`, newest first. Skip rows with status `uploading`: those were never sent.
-- The photos are under Storage, in the `quote-photos` bucket, in the folder `quotes/<id>/`, where `<id>` is the row's id.
-- Requests stay at status `new`.
+- **Nobody is told when a request comes in.** Log in at `/admin` on the site every day. New requests and business applications are listed there with their photos.
+- In the Supabase table, requests stay at status `new`. That column is about emails; your own status, price and date are in `job_status`, `price_cents` and `scheduled_date`.
 
 "Turn on email later", below, has the steps for when you are ready.
 
@@ -105,9 +104,16 @@ A build with all of those variables missing was checked and completes. You do no
 
 ## 8. Supabase settings
 
-1. Authentication: turn off new signups. In Supabase, open the Authentication section, find the sign-in settings, and turn off **Allow new users to sign up**. The site has no logins.
+1. Authentication: turn off new signups. In Supabase, open the Authentication section, find the sign-in settings, and turn off **Allow new users to sign up**. You make the logins yourself (next section), so nobody should be able to sign up on their own.
 2. Spend and usage: on the Pro plan, the Spend Cap is on by default. With it on, usage over the plan limit is blocked, not billed, and Supabase emails the billing address when you go over. Review Organization settings, Billing, and confirm the billing email is one you read. Look at the Usage page now and then, mostly at storage.
 3. Storage: the bucket `quote-photos` is private. Leave it private. Do not make it public.
+
+## Make your login
+
+On your computer, in the project folder, run `npm run create-login -- owner`. It asks for an email and a password of at least 10 characters, and nothing you type for the password is shown. Then log in at `/admin`.
+
+- Forgot the password? Run the same command with the same email and pick a new one. It logs out every browser that was signed in.
+- `npm run create-login -- dev` makes a demo login with sample data only. Use a different email for it.
 
 ## 9. Test it from a phone
 

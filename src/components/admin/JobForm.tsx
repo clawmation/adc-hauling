@@ -18,7 +18,7 @@ export function JobForm({ id, job }: { id: string; job: Job }) {
   const a11y = (key: 'price' | 'date') => (errors[key] ? { 'aria-invalid': true as const, 'aria-describedby': `${key}-error` } : {})
   return (
     <form className="card step" action={action}>
-      <h2>Your side</h2>
+      <h2>Quote and pickup</h2>
       <fieldset className="field">
         <legend>Status</legend>
         <div className="choice">
