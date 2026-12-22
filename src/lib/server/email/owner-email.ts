@@ -141,6 +141,7 @@ ${photos.length > 0 ? `<p style="${small}">${linkNote}</p>` : ''}
     html,
     text,
     attachments: attachments.length > 0 ? attachments : undefined,
-    idempotencyKey: `quote-owner/${q.id}`,
+    // One key per claimed attempt: notifyQuote never sends this email again once it is sent.
+    idempotencyKey: `quote-owner/${q.id}/${q.notifyAttempts}`,
   }
 }

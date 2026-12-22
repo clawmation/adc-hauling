@@ -10,6 +10,7 @@ import {
 } from '@/lib/server/photo-storage'
 import {
   MAX_NOTIFY_ATTEMPTS,
+  NOTIFY_LEASE_MS,
   NotUploadingError,
   SlotLimitError,
   claimForNotify,
@@ -20,12 +21,12 @@ import {
   hitRateLimit,
   listDueForNotify,
   listQuotesToDelete,
+  markEmailSent,
   markNotified,
   recordNotifyFailure,
   reservePhotoSlots,
   submitQuote,
   type PhotoRecord,
-  type QuoteStatus,
   type SubmitColumns,
 } from '@/lib/server/quotes-repo'
 import { anon, db, marker, newQuote } from '../helpers/db'
@@ -67,13 +68,26 @@ const JPEG = Buffer.from(
 const backdate = (id: string, createdAt: Date) =>
   db.from('quote_requests').update({ created_at: createdAt.toISOString() }).eq('id', id).throwOnError()
 
-/** Test setup only: a `new` row of this run whose earlier sends died before recording a result. */
-async function submittedWithAttempts(attempts: number): Promise<string> {
+/**
+ * Test setup only: a `new` row of this run that has used `attempts` send attempts, the latest
+ * claimed at `lastAttemptAt` (none by default). Submitted in 2999 unless told otherwise.
+ */
+async function submittedWithAttempts(
+  attempts: number,
+  o: { submittedAt?: Date; lastAttemptAt?: Date } = {},
+): Promise<string> {
   const id = await newQuote()
-  await submitQuote(db, id, columns, [], later)
-  await db.from('quote_requests').update({ notify_attempts: attempts }).eq('id', id).throwOnError()
+  await submitQuote(db, id, columns, [], o.submittedAt ?? later)
+  await db
+    .from('quote_requests')
+    .update({ notify_attempts: attempts, last_attempt_at: o.lastAttemptAt?.toISOString() ?? null })
+    .eq('id', id)
+    .throwOnError()
   return id
 }
+
+/** `now` moved forward by `ms`. */
+const plus = (now: Date, ms: number) => new Date(now.getTime() + ms)
 
 test('rate limit allows 5 per hour then blocks', async () => {
   const ip = `${marker}:ip1`
@@ -136,58 +150,98 @@ test('submitQuote sets only the columns it is given', async () => {
 test('claimForNotify returns the row with its photos, markNotified ends it', async () => {
   const id = await newQuote()
   await submitQuote(db, id, columns, [photo(id, 1), { ...photo(id, 0), thumbPath: null, width: null, height: null }], later)
-  const claimed = (await claimForNotify(db, id))!
-  expect(claimed).toMatchObject({ id, status: 'new', notifyAttempts: 1, name: 'Test Lan' })
+  const now = new Date()
+  const claimed = (await claimForNotify(db, id, now))!
+  expect(claimed).toMatchObject({
+    id,
+    status: 'new',
+    notifyAttempts: 1,
+    name: 'Test Lan',
+    ownerNotifiedAt: null,
+    customerNotifiedAt: null,
+  })
+  expect(new Date(claimed.lastAttemptAt!).toISOString()).toBe(now.toISOString())
   expect(claimed.photos).toEqual([{ ...photo(id, 0), thumbPath: null, width: null, height: null }, photo(id, 1)])
-  await markNotified(db, id, later)
+  expect(await markNotified(db, id, later)).toBe(true)
   const row = (await getQuote(db, id))!
   expect(row.status).toBe('notified')
   expect(new Date(row.notifiedAt!).toISOString()).toBe(later.toISOString())
-  expect(await claimForNotify(db, id)).toBeNull()
+  expect(await claimForNotify(db, id, plus(now, HOUR))).toBeNull()
 })
 
 test('claimForNotify skips rows that are not new, getQuote returns null for unknown ids', async () => {
   const id = await newQuote()
-  expect(await claimForNotify(db, id)).toBeNull()
+  expect(await claimForNotify(db, id, new Date())).toBeNull()
   expect((await getQuote(db, id))!.notifyAttempts).toBe(0)
   expect(await getQuote(db, '00000000-0000-4000-8000-000000000000')).toBeNull()
   expect(await getQuote(db, 'not-a-uuid')).toBeNull()
 })
 
+test('a claim inside the lease returns null', async () => {
+  const id = await submittedWithAttempts(0)
+  const t0 = new Date()
+  expect(await claimForNotify(db, id, t0)).toMatchObject({ notifyAttempts: 1 })
+  expect(await claimForNotify(db, id, t0)).toBeNull()
+  expect(await claimForNotify(db, id, plus(t0, NOTIFY_LEASE_MS - 1000))).toBeNull()
+  expect(await getQuote(db, id)).toMatchObject({ status: 'new', notifyAttempts: 1 })
+  const next = plus(t0, NOTIFY_LEASE_MS + 1000)
+  const claimed = (await claimForNotify(db, id, next))!
+  expect(claimed.notifyAttempts).toBe(2)
+  expect(new Date(claimed.lastAttemptAt!).toISOString()).toBe(next.toISOString())
+})
+
 test('recordNotifyFailure fails the row on the 5th attempt', async () => {
   const id = await newQuote()
   await submitQuote(db, id, columns, [], later)
-  const statuses: QuoteStatus[] = []
+  const t0 = new Date()
+  const statuses: (string | null)[] = []
   for (let i = 1; i <= 5; i++) {
-    expect(await claimForNotify(db, id)).toMatchObject({ notifyAttempts: i })
+    // each attempt is claimed after the previous one's lease ran out
+    expect(await claimForNotify(db, id, plus(t0, i * 5 * MINUTE))).toMatchObject({ notifyAttempts: i })
     statuses.push(await recordNotifyFailure(db, id, `send failed ${i}`))
   }
   expect(statuses).toEqual(['new', 'new', 'new', 'new', 'failed'])
   expect(await getQuote(db, id)).toMatchObject({ status: 'failed', notifyAttempts: 5, lastError: 'send failed 5' })
-  expect(await claimForNotify(db, id)).toBeNull()
+  expect(await claimForNotify(db, id, plus(t0, HOUR))).toBeNull()
 })
 
-test('markNotified only changes new rows', async () => {
+test('markNotified only changes new rows and says whether it did', async () => {
   const open = await newQuote()
-  await markNotified(db, open, later)
+  expect(await markNotified(db, open, later)).toBe(false)
   expect(await getQuote(db, open)).toMatchObject({ status: 'uploading', notifiedAt: null })
 
   const failed = await submittedWithAttempts(MAX_NOTIFY_ATTEMPTS)
   await db.from('quote_requests').update({ status: 'failed' }).eq('id', failed).throwOnError()
-  await markNotified(db, failed, later)
+  expect(await markNotified(db, failed, later)).toBe(false)
   expect(await getQuote(db, failed)).toMatchObject({ status: 'failed', notifiedAt: null })
 })
 
-test('recordNotifyFailure returns the stored status and leaves rows that are not new alone', async () => {
+test('markEmailSent records each email on a new row only', async () => {
+  const id = await submittedWithAttempts(1)
+  const t = new Date('2026-12-21T12:00:00Z')
+  expect(await markEmailSent(db, id, 'owner', t)).toBe(true)
+  expect(await getQuote(db, id)).toMatchObject({ customerNotifiedAt: null, status: 'new' })
+  expect(new Date((await getQuote(db, id))!.ownerNotifiedAt!).toISOString()).toBe(t.toISOString())
+  expect(await markEmailSent(db, id, 'customer', t)).toBe(true)
+  expect(new Date((await getQuote(db, id))!.customerNotifiedAt!).toISOString()).toBe(t.toISOString())
+
+  const open = await newQuote()
+  expect(await markEmailSent(db, open, 'owner', t)).toBe(false)
+  expect(await getQuote(db, open)).toMatchObject({ ownerNotifiedAt: null })
+})
+
+test('recordNotifyFailure returns null and changes nothing for a row that is not new', async () => {
   const done = await newQuote()
   await submitQuote(db, done, columns, [], later)
   await markNotified(db, done, later)
-  expect(await recordNotifyFailure(db, done, 'late failure')).toBe('notified')
+  expect(await recordNotifyFailure(db, done, 'late failure')).toBeNull()
   expect(await getQuote(db, done)).toMatchObject({ status: 'notified', lastError: null })
 
   const open = await newQuote()
-  expect(await recordNotifyFailure(db, open, 'early failure')).toBe('uploading')
+  expect(await recordNotifyFailure(db, open, 'early failure')).toBeNull()
   expect(await getQuote(db, open)).toMatchObject({ status: 'uploading', lastError: null })
+
+  expect(await recordNotifyFailure(db, crypto.randomUUID(), 'no such row')).toBeNull()
 
   // a row that used every attempt without a recorded result is failed by the next failure
   const exhausted = await submittedWithAttempts(MAX_NOTIFY_ATTEMPTS)
@@ -196,17 +250,24 @@ test('recordNotifyFailure returns the stored status and leaves rows that are not
 })
 
 test('claimForNotify never takes a sixth attempt', async () => {
+  const now = new Date()
   const exhausted = await submittedWithAttempts(MAX_NOTIFY_ATTEMPTS)
-  expect(await claimForNotify(db, exhausted)).toBeNull()
+  expect(await claimForNotify(db, exhausted, now)).toBeNull()
   expect(await getQuote(db, exhausted)).toMatchObject({ status: 'new', notifyAttempts: 5 })
 
   const lastTry = await submittedWithAttempts(MAX_NOTIFY_ATTEMPTS - 1)
-  expect(await claimForNotify(db, lastTry)).toMatchObject({ notifyAttempts: 5 })
-  expect(await claimForNotify(db, lastTry)).toBeNull()
+  expect(await claimForNotify(db, lastTry, now)).toMatchObject({ notifyAttempts: 5 })
+  expect(await claimForNotify(db, lastTry, plus(now, HOUR))).toBeNull()
 })
 
-test('failExhausted fails new rows that used every attempt, and only those', async () => {
+test('failExhausted fails submitted new rows that used every attempt outside the lease, and only those', async () => {
+  // The production cron passes the real time, so these rows (submitted in 2999) are invisible
+  // to it. This test passes a time in 2999 instead.
+  const now = new Date('2999-06-01T00:00:00Z')
   const exhausted = await submittedWithAttempts(MAX_NOTIFY_ATTEMPTS)
+  const leaseOver = await submittedWithAttempts(MAX_NOTIFY_ATTEMPTS, { lastAttemptAt: plus(now, -NOTIFY_LEASE_MS - MINUTE) })
+  const sending = await submittedWithAttempts(MAX_NOTIFY_ATTEMPTS, { lastAttemptAt: plus(now, -MINUTE) })
+  const future = await submittedWithAttempts(MAX_NOTIFY_ATTEMPTS, { submittedAt: new Date('2999-12-01T00:00:00Z') })
   const lastTry = await submittedWithAttempts(MAX_NOTIFY_ATTEMPTS - 1)
   const open = await newQuote()
   await db.from('quote_requests').update({ notify_attempts: MAX_NOTIFY_ATTEMPTS }).eq('id', open).throwOnError()
@@ -222,13 +283,14 @@ test('failExhausted fails new rows that used every attempt, and only those', asy
     .throwOnError()
   expect(count).toBe(0)
 
-  const ids = await failExhausted(db)
-  expect(ids).toContain(exhausted)
-  for (const id of [lastTry, open]) expect(ids).not.toContain(id)
-  expect(await getQuote(db, exhausted)).toMatchObject({ status: 'failed', notifyAttempts: 5 })
+  const ids = await failExhausted(db, now)
+  expect(ids).toEqual(expect.arrayContaining([exhausted, leaseOver]))
+  for (const id of [sending, future, lastTry, open]) expect(ids).not.toContain(id)
+  for (const id of [exhausted, leaseOver]) expect(await getQuote(db, id)).toMatchObject({ status: 'failed', notifyAttempts: 5 })
+  for (const id of [sending, future]) expect(await getQuote(db, id)).toMatchObject({ status: 'new', notifyAttempts: 5 })
   expect(await getQuote(db, lastTry)).toMatchObject({ status: 'new', notifyAttempts: 4 })
   expect(await getQuote(db, open)).toMatchObject({ status: 'uploading', notifyAttempts: 5 })
-  expect(await failExhausted(db)).not.toContain(exhausted)
+  expect(await failExhausted(db, now)).not.toContain(exhausted)
 })
 
 test('listDueForNotify returns new rows submitted before the cutoff', async () => {
@@ -242,10 +304,12 @@ test('listDueForNotify returns new rows submitted before the cutoff', async () =
   await submitQuote(db, done, columns, [], t0)
   await markNotified(db, done, t0)
   const open = await newQuote()
+  const future = await newQuote()
+  await submitQuote(db, future, columns, [], later)
 
   const ids = await listDueForNotify(db, new Date(t0.getTime() + 2 * MINUTE))
   expect(ids).toContain(due)
-  for (const id of [recent, done, open]) expect(ids).not.toContain(id)
+  for (const id of [recent, done, open, future]) expect(ids).not.toContain(id)
 })
 
 test('listQuotesToDelete finds stale uploads and year-old requests; deleteQuotes deletes only the ids given', async () => {
@@ -346,6 +410,7 @@ test('anon key cannot read quote_requests or the bucket', async () => {
     anon.rpc('rate_limit_hit', { p_ip_hash: `${marker}:anon-rpc`, p_now: later.toISOString(), p_max: 5 }),
     anon.rpc('reserve_photo_slots', { p_id: other, p_count: 1 }),
     anon.rpc('submit_quote', { p_id: other, p_columns: {}, p_photos: [], p_now: later.toISOString() }),
+    anon.rpc('record_notify_failure', { p_id: other, p_error: 'anon' }),
   ]
   for (const { error } of await Promise.all(calls)) expect(error).not.toBeNull()
   expect(await getQuote(db, other)).toMatchObject({ status: 'uploading', photoSlots: 0 })

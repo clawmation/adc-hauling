@@ -10,6 +10,7 @@ const env = {
   EMAIL_FROM: 'ADC Hauling <quotes@example.com>',
   HEARTBEAT_URL: '',
   EMAIL_TRANSPORT: 'outbox',
+  VERCEL_ENV: '',
   RESEND_API_KEY: '',
 }
 

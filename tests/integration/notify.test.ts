@@ -1,9 +1,11 @@
 import viText from '@/i18n/dictionaries/vi.json'
 import type { Locale } from '@/i18n/locales'
+import type { Deps } from '@/lib/server/deps'
 import { escapeHtml } from '@/lib/server/email/escape'
 import { PHOTO_LINK_SECONDS, notifyQuote } from '@/lib/server/notify'
 import { BUCKET, createUploadTargets, photoPath } from '@/lib/server/photo-storage'
 import {
+  claimForNotify,
   getQuote,
   markNotified,
   reservePhotoSlots,
@@ -13,7 +15,7 @@ import {
 } from '@/lib/server/quotes-repo'
 import { anon, db, newQuote } from '../helpers/db'
 import { testDeps } from '../helpers/deps'
-import { createMemorySender } from '../helpers/memory-sender'
+import { createMemorySender, type MemorySender } from '../helpers/memory-sender'
 
 // Submitted far in the future, so a row left behind by an interrupted run is never due
 // for the notify cron. Every row here comes from newQuote: it carries the run's marker
@@ -63,13 +65,24 @@ async function submittedQuote(
 /** The full-size photo links in an owner email's text, in order. */
 const photoLinks = (text: string) => [...text.matchAll(/^Photo \d+: (\S+)$/gm)].map((m) => m[1])
 
+const MINUTE = 60_000
+
+/** Deps with this sender and a clock the test moves; `tick()` moves it past the claim lease. */
+function clocked(email: Deps['email']) {
+  let now = Date.now()
+  const deps = testDeps({ email, now: () => new Date(now) })
+  return { deps, tick: () => void (now += 5 * MINUTE) }
+}
+
+const keys = (sender: MemorySender, which: 'tried' | 'sent' = 'tried') => sender[which].map((e) => e.idempotencyKey)
+
 test('notified after both emails send', async () => {
   const sender = createMemorySender()
-  const deps = testDeps({ email: sender })
+  const { deps } = clocked(sender)
   const id = await submittedQuote({}, { locale: 'vi', thumbs: [true, false] })
 
   expect(await notifyQuote(id, deps)).toBe('notified')
-  expect(sender.sent.map((e) => e.idempotencyKey)).toEqual([`quote-owner/${id}`, `quote-customer/${id}`])
+  expect(keys(sender, 'sent')).toEqual([`quote-owner/${id}/1`, `quote-customer/${id}/1`])
   const [owner, customer] = sender.sent
 
   expect(owner).toMatchObject({ to: deps.ownerEmail, from: deps.emailFrom, replyTo: 'lan@example.com' })
@@ -98,63 +111,105 @@ test('notified after both emails send', async () => {
     replyTo: deps.ownerEmail,
     subject: viText.email.subject,
   })
-  const row = await getQuote(db, id)
+  const row = (await getQuote(db, id))!
   expect(row).toMatchObject({ status: 'notified', notifyAttempts: 1, lastError: null })
-  expect(row!.notifiedAt).not.toBeNull()
+  for (const at of [row.notifiedAt, row.ownerNotifiedAt, row.customerNotifiedAt]) expect(at).not.toBeNull()
 })
 
 test('only owner email when no customer email', async () => {
   const sender = createMemorySender()
   const id = await submittedQuote({ email: null }, { thumbs: [true] })
-  expect(await notifyQuote(id, testDeps({ email: sender }))).toBe('notified')
-  expect(sender.tried.map((e) => e.idempotencyKey)).toEqual([`quote-owner/${id}`])
+  expect(await notifyQuote(id, clocked(sender).deps)).toBe('notified')
+  expect(keys(sender)).toEqual([`quote-owner/${id}/1`])
   expect(sender.sent[0].replyTo).toBeUndefined()
   expect(sender.sent[0].text).toContain('Language: English')
-  expect(await getQuote(db, id)).toMatchObject({ status: 'notified', notifyAttempts: 1 })
+  const row = (await getQuote(db, id))!
+  expect(row).toMatchObject({ status: 'notified', notifyAttempts: 1, customerNotifiedAt: null })
+  expect(row.ownerNotifiedAt).not.toBeNull()
 })
 
 test('failure keeps it new, fifth failure marks failed', async () => {
   const sender = createMemorySender({ failWith: 'smtp down' })
-  const deps = testDeps({ email: sender })
+  const { deps, tick } = clocked(sender)
   const id = await submittedQuote()
 
   expect(await notifyQuote(id, deps)).toBe('retry')
   expect(await getQuote(db, id)).toMatchObject({ status: 'new', notifyAttempts: 1, lastError: 'owner_email: smtp down' })
   const results = []
-  for (let i = 2; i <= 5; i++) results.push(await notifyQuote(id, deps))
+  for (let i = 2; i <= 5; i++) {
+    tick()
+    results.push(await notifyQuote(id, deps))
+  }
   expect(results).toEqual(['retry', 'retry', 'retry', 'failed'])
   expect(await getQuote(db, id)).toMatchObject({
     status: 'failed',
     notifyAttempts: 5,
     lastError: 'owner_email: smtp down',
     notifiedAt: null,
+    ownerNotifiedAt: null,
   })
-  // the customer is never emailed while the owner's email fails
-  expect(sender.tried.map((e) => e.idempotencyKey)).toEqual(Array(5).fill(`quote-owner/${id}`))
+  // the customer is never emailed while the owner's email fails; each attempt has its own key
+  expect(keys(sender)).toEqual([1, 2, 3, 4, 5].map((n) => `quote-owner/${id}/${n}`))
+  tick()
   expect(await notifyQuote(id, deps)).toBe('skipped')
   expect(sender.tried).toHaveLength(5)
 })
 
-test('a failed customer email fails the attempt; the retry sends both again with the same keys', async () => {
+test('owner sent and customer failed: the retry sends only the customer email', async () => {
   // The error names the customer's address; last_error must not keep it.
   const sender = createMemorySender({
     failWith: (e) => (e.idempotencyKey.startsWith('quote-customer/') ? `Mailbox ${e.to} is full` : null),
   })
-  const deps = testDeps({ email: sender })
+  const { deps, tick } = clocked(sender)
   const id = await submittedQuote()
 
   expect(await notifyQuote(id, deps)).toBe('retry')
-  expect(await getQuote(db, id)).toMatchObject({
+  const afterFirst = (await getQuote(db, id))!
+  expect(afterFirst).toMatchObject({
     status: 'new',
     notifyAttempts: 1,
+    customerNotifiedAt: null,
     lastError: 'customer_email: Mailbox [email] is full',
   })
+  expect(afterFirst.ownerNotifiedAt).not.toBeNull()
+
   sender.failWith = null
+  tick()
   expect(await notifyQuote(id, deps)).toBe('notified')
-  const owner = `quote-owner/${id}`
-  const customer = `quote-customer/${id}`
-  expect(sender.tried.map((e) => e.idempotencyKey)).toEqual([owner, customer, owner, customer])
+  expect(keys(sender)).toEqual([`quote-owner/${id}/1`, `quote-customer/${id}/1`, `quote-customer/${id}/2`])
+  expect(keys(sender, 'sent').filter((k) => k.startsWith('quote-owner/'))).toHaveLength(1)
+  const row = (await getQuote(db, id))!
+  expect(row).toMatchObject({ status: 'notified', notifyAttempts: 2, ownerNotifiedAt: afterFirst.ownerNotifiedAt })
+  expect(row.customerNotifiedAt).not.toBeNull()
+})
+
+test('owner failed: the retry sends both', async () => {
+  const sender = createMemorySender({ failWith: 'smtp down' })
+  const { deps, tick } = clocked(sender)
+  const id = await submittedQuote()
+
+  expect(await notifyQuote(id, deps)).toBe('retry')
+  sender.failWith = null
+  tick()
+  expect(await notifyQuote(id, deps)).toBe('notified')
+  expect(keys(sender)).toEqual([`quote-owner/${id}/1`, `quote-owner/${id}/2`, `quote-customer/${id}/2`])
+  expect(keys(sender, 'sent')).toEqual([`quote-owner/${id}/2`, `quote-customer/${id}/2`])
   expect(await getQuote(db, id)).toMatchObject({ status: 'notified', notifyAttempts: 2 })
+})
+
+test('a request another sender claimed inside the lease is skipped', async () => {
+  // e.g. after() is still sending when the cron reaches the same request
+  const sender = createMemorySender()
+  const { deps, tick } = clocked(sender)
+  const id = await submittedQuote()
+  expect(await claimForNotify(db, id, deps.now())).not.toBeNull()
+
+  expect(await notifyQuote(id, deps)).toBe('skipped')
+  expect(sender.tried).toHaveLength(0)
+  expect(await getQuote(db, id)).toMatchObject({ status: 'new', notifyAttempts: 1 })
+  tick()
+  expect(await notifyQuote(id, deps)).toBe('notified')
+  expect(keys(sender)).toEqual([`quote-owner/${id}/2`, `quote-customer/${id}/2`])
 })
 
 test('a photo that cannot be signed counts as a failed attempt and sends nothing', async () => {
@@ -164,16 +219,27 @@ test('a photo that cannot be signed counts as a failed attempt and sends nothing
   const missing: PhotoRecord = { n: 0, path: photoPath(id, 0, 'jpg'), thumbPath: null, width: null, height: null, bytes: 1 }
   await submitQuote(db, id, columns, [missing], later)
 
-  expect(await notifyQuote(id, testDeps({ email: sender }))).toBe('retry')
+  expect(await notifyQuote(id, clocked(sender).deps)).toBe('retry')
   expect(sender.tried).toHaveLength(0)
   const row = await getQuote(db, id)
-  expect(row).toMatchObject({ status: 'new', notifyAttempts: 1 })
+  expect(row).toMatchObject({ status: 'new', notifyAttempts: 1, ownerNotifiedAt: null })
   expect(row!.lastError).toMatch(/^sign: /)
+})
+
+test('anything thrown after the claim is recorded as a code only', async () => {
+  const throwing: Deps['email'] = {
+    send: async () => {
+      throw new Error('crashed while sending to lan@example.com')
+    },
+  }
+  const id = await submittedQuote()
+  expect(await notifyQuote(id, clocked(throwing).deps)).toBe('retry')
+  expect(await getQuote(db, id)).toMatchObject({ status: 'new', notifyAttempts: 1, lastError: 'internal' })
 })
 
 test('skips rows that are not new', async () => {
   const sender = createMemorySender()
-  const deps = testDeps({ email: sender })
+  const { deps } = clocked(sender)
   const notified = await submittedQuote()
   await markNotified(db, notified, later)
   const uploading = await newQuote()

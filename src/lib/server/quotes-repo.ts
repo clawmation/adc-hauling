@@ -33,6 +33,12 @@ export type QuoteRow = {
   lastError: string | null
   notifiedAt: string | null
   ipHash: string | null
+  /** When the owner's email was accepted by the sender; a retry never sends it again. */
+  ownerNotifiedAt: string | null
+  /** When the customer's email was accepted by the sender; a retry never sends it again. */
+  customerNotifiedAt: string | null
+  /** When the latest send attempt was claimed. */
+  lastAttemptAt: string | null
 }
 
 export type PhotoRecord = {
@@ -52,7 +58,10 @@ export type SubmitColumns = Partial<
   >
 >
 
+/** Also written into record_notify_failure (migration 20261221020000_notify_state). */
 export const MAX_NOTIFY_ATTEMPTS = 5
+/** A claimed request is left to its sender this long before another claim may take it. */
+export const NOTIFY_LEASE_MS = 4 * 60 * 1000
 const STARTS_PER_HOUR = 5
 const HOUR = 3_600_000
 const PHOTO_COLUMNS = 'n, path, thumb_path, width, height, bytes'
@@ -138,14 +147,20 @@ export async function submitQuote(
   return data === true
 }
 
+/** PostgREST filter: no attempt was claimed, or the latest claim's lease has run out by `now`. */
+const leaseOver = (now: Date) =>
+  `last_attempt_at.is.null,last_attempt_at.lt."${new Date(now.getTime() - NOTIFY_LEASE_MS).toISOString()}"`
+
 /**
- * Counts one send attempt on a `new` request and returns it with its photos (by number).
- * Null when it is not `new`, has used all MAX_NOTIFY_ATTEMPTS attempts, or another run
- * claimed the same attempt first.
+ * Counts one send attempt on a `new` request, stamps `lastAttemptAt = now`, and returns the
+ * request with its photos (by number). Null when it is not `new`, has used all
+ * MAX_NOTIFY_ATTEMPTS attempts, is inside another claim's lease, or another run claimed the
+ * same attempt first.
  */
 export async function claimForNotify(
   db: SupabaseClient,
   id: string,
+  now: Date,
 ): Promise<(QuoteRow & { photos: PhotoRecord[] }) | null> {
   const { data: current } = await db
     .from('quote_requests')
@@ -153,17 +168,19 @@ export async function claimForNotify(
     .eq('id', id)
     .eq('status', 'new')
     .lt('notify_attempts', MAX_NOTIFY_ATTEMPTS)
+    .or(leaseOver(now))
     .maybeSingle()
     .throwOnError()
   if (!current) return null
   // Compare-and-set on the attempt count, so two runs can't both take the same attempt.
   const { data: claimed } = await db
     .from('quote_requests')
-    .update({ notify_attempts: current.notify_attempts + 1 })
+    .update({ notify_attempts: current.notify_attempts + 1, last_attempt_at: now.toISOString() })
     .eq('id', id)
     .eq('status', 'new')
     .lt('notify_attempts', MAX_NOTIFY_ATTEMPTS)
     .eq('notify_attempts', current.notify_attempts)
+    .or(leaseOver(now))
     .select('*')
     .maybeSingle()
     .throwOnError()
@@ -172,64 +189,72 @@ export async function claimForNotify(
   return { ...toQuote(claimed), photos }
 }
 
-/** Sets `notified` on a `new` request. A request in any other status keeps it. */
-export async function markNotified(db: SupabaseClient, id: string, now: Date): Promise<void> {
-  await db
+/** Records that one email of a `new` request was sent. False, changing nothing, if the request is not `new`. */
+export async function markEmailSent(
+  db: SupabaseClient,
+  id: string,
+  which: 'owner' | 'customer',
+  now: Date,
+): Promise<boolean> {
+  const { data } = await db
+    .from('quote_requests')
+    .update({ [`${which}_notified_at`]: now.toISOString() })
+    .eq('id', id)
+    .eq('status', 'new')
+    .select('id')
+    .maybeSingle()
+    .throwOnError()
+  return data !== null
+}
+
+/** Sets `notified` on a `new` request. False, changing nothing, if the request is not `new`. */
+export async function markNotified(db: SupabaseClient, id: string, now: Date): Promise<boolean> {
+  const { data } = await db
     .from('quote_requests')
     .update({ status: 'notified', notified_at: now.toISOString() })
     .eq('id', id)
     .eq('status', 'new')
+    .select('id')
+    .maybeSingle()
     .throwOnError()
+  return data !== null
 }
 
 /**
- * Records a failed send on a `new` request. It becomes `failed` once it has used
- * MAX_NOTIFY_ATTEMPTS attempts. Returns the status stored afterwards: a request that is
- * not `new` is left alone and its own status comes back.
+ * Records a failed send on a `new` request, in one update: it becomes `failed` once it has used
+ * MAX_NOTIFY_ATTEMPTS attempts. Returns the status stored, or null when no `new` request has this id.
  */
-export async function recordNotifyFailure(db: SupabaseClient, id: string, error: string): Promise<QuoteStatus> {
-  // Each update matches only a `new` row, and the status returned is the one it wrote.
-  const { data: failed } = await db
-    .from('quote_requests')
-    .update({ status: 'failed', last_error: error })
-    .eq('id', id)
-    .eq('status', 'new')
-    .gte('notify_attempts', MAX_NOTIFY_ATTEMPTS)
-    .select('status')
-    .maybeSingle()
-    .throwOnError()
-  if (failed) return failed.status
-  const { data: kept } = await db
-    .from('quote_requests')
-    .update({ last_error: error })
-    .eq('id', id)
-    .eq('status', 'new')
-    .lt('notify_attempts', MAX_NOTIFY_ATTEMPTS)
-    .select('status')
-    .maybeSingle()
-    .throwOnError()
-  if (kept) return kept.status
-  // Neither update matched: the row is not `new`, or it changed between the two updates.
-  const { data: row } = await db.from('quote_requests').select('status').eq('id', id).single().throwOnError()
-  return row.status
+export async function recordNotifyFailure(
+  db: SupabaseClient,
+  id: string,
+  error: string,
+): Promise<'new' | 'failed' | null> {
+  const { data } = await db.rpc('record_notify_failure', { p_id: id, p_error: error }).throwOnError()
+  return data
 }
 
 /**
- * Sets `failed` on `new` requests that used every attempt without recording a result
- * (the sender died after its claim). Returns their ids for the failure report.
+ * Sets `failed` on `new` requests, submitted by `now`, that used every attempt without recording
+ * a result (the sender died after its claim) and whose latest claim's lease has run out, so a
+ * last attempt still sending is never failed. Returns their ids for the failure report.
  */
-export async function failExhausted(db: SupabaseClient): Promise<string[]> {
+export async function failExhausted(db: SupabaseClient, now: Date): Promise<string[]> {
   const { data } = await db
     .from('quote_requests')
     .update({ status: 'failed' })
     .eq('status', 'new')
     .gte('notify_attempts', MAX_NOTIFY_ATTEMPTS)
+    .lte('submitted_at', now.toISOString())
+    .or(leaseOver(now))
     .select('id')
     .throwOnError()
   return data.map((r) => r.id)
 }
 
-/** Ids of `new` requests submitted before the cutoff, oldest first. */
+/**
+ * Ids of `new` requests submitted before the cutoff, oldest first. Callers pass a past time
+ * (the cron: 2 minutes ago), so a request submitted in the future is never listed.
+ */
 export async function listDueForNotify(db: SupabaseClient, submittedBefore: Date): Promise<string[]> {
   const { data } = await db
     .from('quote_requests')

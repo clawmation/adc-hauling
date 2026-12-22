@@ -44,6 +44,7 @@ ${p(escapeHtml(t.reach).replace('{phone}', () => phoneLink))}
     subject,
     html,
     text,
-    idempotencyKey: `quote-customer/${q.id}`,
+    // One key per claimed attempt: notifyQuote never sends this email again once it is sent.
+    idempotencyKey: `quote-customer/${q.id}/${q.notifyAttempts}`,
   }
 }

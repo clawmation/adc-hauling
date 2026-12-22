@@ -31,6 +31,9 @@ const quote: QuoteRow = {
   lastError: null,
   notifiedAt: null,
   ipHash: null,
+  ownerNotifiedAt: null,
+  customerNotifiedAt: null,
+  lastAttemptAt: null,
 }
 const o = { from: 'ADC Hauling <quotes@example.com>', to: 'owner@example.com' }
 const o2 = { from: 'ADC Hauling <quotes@example.com>', replyTo: 'owner@example.com', phone: '(555) 555-0100' }
@@ -58,7 +61,7 @@ test('owner email: language line, reply-to, inline thumbs, links, escaping', () 
   expect(e.attachments).toEqual([{ path: 'https://s/0-thumb.jpg', filename: 'photo-1.jpg', contentId: 'photo-0' }])
   expect(e.html).not.toContain('<b>Lan</b>')
   expect(e.html).toContain('&lt;b&gt;Lan&lt;/b&gt;')
-  expect(e.idempotencyKey).toBe(`quote-owner/${quote.id}`)
+  expect(e.idempotencyKey).toBe(`quote-owner/${quote.id}/1`)
   expect(e.subject).toBe(`Quote request: Home, ${quote.zip}, <b>Lan</b>`)
 })
 
@@ -110,6 +113,11 @@ test('owner email subject and fields for a business account', () => {
   expect(e.html).toContain('Main St<br>Elm St')
 })
 
+test('idempotency keys name the claimed attempt', () => {
+  expect(renderOwnerEmail({ ...quote, notifyAttempts: 3 }, [], o).idempotencyKey).toBe(`quote-owner/${quote.id}/3`)
+  expect(renderCustomerEmail({ ...quote, notifyAttempts: 3 }, en.email, o2)!.idempotencyKey).toBe(`quote-customer/${quote.id}/3`)
+})
+
 test('owner email subject for a business job', () => {
   expect(renderOwnerEmail({ ...quote, kind: 'business' }, [], o).subject).toBe('Quote request: Business, 02134, Lan Nguyen')
 })
@@ -151,7 +159,7 @@ test('customer email in Vietnamese, none without an address', () => {
   const e = renderCustomerEmail({ ...quote, locale: 'vi' }, vi.email, o2)!
   expect(e.subject).toBe(vi.email.subject)
   expect(e.text).toContain(o2.phone)
-  expect(e.idempotencyKey).toBe(`quote-customer/${quote.id}`)
+  expect(e.idempotencyKey).toBe(`quote-customer/${quote.id}/1`)
   expect(e).toMatchObject({ to: 'lan@example.com', from: o2.from, replyTo: o2.replyTo })
   expect(e.html).toContain('<html lang="vi">')
   for (const s of [vi.email.greeting, vi.email.received, vi.email.next, vi.email.signoff]) {

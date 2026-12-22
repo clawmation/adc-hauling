@@ -1,3 +1,4 @@
+import { existsSync } from 'node:fs'
 import { mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
@@ -19,7 +20,7 @@ const email: OutgoingEmail = {
   html: '<p>Hi</p>',
   text: 'Hi',
   attachments: [{ path: 'https://s/0-thumb.jpg', filename: 'photo-1.jpg', contentId: 'photo-0' }],
-  idempotencyKey: 'quote-owner/6f1c2b9e-1d2a-4c3b-9e8f-0a1b2c3d4e5f',
+  idempotencyKey: 'quote-owner/6f1c2b9e-1d2a-4c3b-9e8f-0a1b2c3d4e5f/1',
 }
 
 afterEach(() => {
@@ -66,17 +67,16 @@ test('resend sender reports an error response and a thrown error as a failed sen
   expect(await createResendSender(FAKE_KEY, throws).send(email)).toEqual({ ok: false, error: 'socket hang up' })
 })
 
-test('resend sender counts a key Resend already accepted with another body as sent', async () => {
-  // A retry re-signs the photo links, so the owner email's body differs from the one sent
-  // before under the same key. Resend stores a key only for a request that succeeded.
-  const replay = (name: 'invalid_idempotent_request' | 'concurrent_idempotent_requests') =>
-    fakeClient(async () => ({ data: null, error: { name, message: `${name} message`, statusCode: 409 }, headers: null }))
-  expect(await createResendSender(FAKE_KEY, replay('invalid_idempotent_request')).send(email)).toEqual({ ok: true })
-  // the first send with this key is still running: try again later
-  expect(await createResendSender(FAKE_KEY, replay('concurrent_idempotent_requests')).send(email)).toEqual({
-    ok: false,
-    error: 'concurrent_idempotent_requests message',
-  })
+test('resend sender reports every 409 as a failed send', async () => {
+  // A 409 says the key was used before, not that the email went out, so it is never counted as sent.
+  for (const name of ['invalid_idempotent_request', 'concurrent_idempotent_requests'] as const) {
+    const conflict = fakeClient(async () => ({
+      data: null,
+      error: { name, message: `${name} message`, statusCode: 409 },
+      headers: null,
+    }))
+    expect(await createResendSender(FAKE_KEY, conflict).send(email)).toEqual({ ok: false, error: `${name} message` })
+  }
 })
 
 test('the real Resend client sends the idempotency key as a header and inline attachments by content id', async () => {
@@ -102,7 +102,7 @@ test('outbox sender writes each email as a JSON file named by time and key', asy
     expect(await createOutboxSender(path.join(dir, 'new')).send(email)).toEqual({ ok: true })
     const files = await readdir(path.join(dir, 'new'))
     expect(files).toHaveLength(1)
-    expect(files[0]).toMatch(/^\d{13}-quote-owner_6f1c2b9e-1d2a-4c3b-9e8f-0a1b2c3d4e5f\.json$/)
+    expect(files[0]).toMatch(/^\d{13}-quote-owner_6f1c2b9e-1d2a-4c3b-9e8f-0a1b2c3d4e5f_1\.json$/)
     expect(JSON.parse(await readFile(path.join(dir, 'new', files[0]), 'utf8'))).toEqual(email)
   } finally {
     await rm(dir, { recursive: true })
@@ -123,28 +123,54 @@ test('outbox sender reports a write it cannot make as a failed send', async () =
   }
 })
 
-test('createEmailSender uses Resend only when EMAIL_TRANSPORT is resend, and then needs a key', async () => {
+/** Sets the transport settings for one case; an empty string means unset. */
+function transportEnv(env: { EMAIL_TRANSPORT: string; VERCEL_ENV: string; RESEND_API_KEY?: string }) {
   vi.stubEnv('RESEND_BASE_URL', 'http://127.0.0.1:9')
-  vi.stubEnv('EMAIL_TRANSPORT', 'resend')
-  vi.stubEnv('RESEND_API_KEY', '')
-  expect(() => createEmailSender()).toThrow('Missing environment variable RESEND_API_KEY')
+  vi.stubEnv('EMAIL_TRANSPORT', env.EMAIL_TRANSPORT)
+  vi.stubEnv('VERCEL_ENV', env.VERCEL_ENV)
+  vi.stubEnv('RESEND_API_KEY', env.RESEND_API_KEY ?? '')
+}
 
-  vi.stubEnv('RESEND_API_KEY', FAKE_KEY)
+/** Sends one email and reports where it went, deleting any outbox file it wrote. */
+async function sendsTo(): Promise<'resend' | 'outbox'> {
   const urls: string[] = []
   vi.stubGlobal('fetch', async (url: string) => (urls.push(url), Response.json({ id: 'email-id' })))
-  expect(await createEmailSender().send(email)).toEqual({ ok: true })
-  expect(urls).toEqual(['http://127.0.0.1:9/emails'])
-})
-
-test('createEmailSender writes to .outbox for any other transport', async () => {
-  vi.stubEnv('EMAIL_TRANSPORT', 'outbox')
-  vi.stubEnv('RESEND_API_KEY', '')
-  const fetches = vi.fn()
-  vi.stubGlobal('fetch', fetches)
   const key = `unit-${Date.now()}-${Math.random().toString(16).slice(2)}`
   expect(await createEmailSender().send({ ...email, idempotencyKey: key })).toEqual({ ok: true })
-  expect(fetches).not.toHaveBeenCalled()
-  const written = (await readdir('.outbox')).filter((f) => f.endsWith(`-${key}.json`))
-  expect(written).toHaveLength(1)
-  await rm(path.join('.outbox', written[0]))
+  const written = existsSync('.outbox') ? (await readdir('.outbox')).filter((f) => f.endsWith(`-${key}.json`)) : []
+  for (const f of written) await rm(path.join('.outbox', f))
+  if (urls.length === 1 && urls[0] === 'http://127.0.0.1:9/emails' && written.length === 0) return 'resend'
+  if (urls.length === 0 && written.length === 1) return 'outbox'
+  throw new Error(`unexpected: ${urls.length} requests, ${written.length} outbox files`)
+}
+
+test('EMAIL_TRANSPORT=resend sends through Resend and needs a key, in any environment', async () => {
+  for (const VERCEL_ENV of ['', 'preview', 'production']) {
+    transportEnv({ EMAIL_TRANSPORT: 'resend', VERCEL_ENV })
+    expect(() => createEmailSender()).toThrow('Missing environment variable RESEND_API_KEY')
+    transportEnv({ EMAIL_TRANSPORT: 'resend', VERCEL_ENV, RESEND_API_KEY: FAKE_KEY })
+    expect(await sendsTo()).toBe('resend')
+  }
+})
+
+test('outside production, EMAIL_TRANSPORT=outbox or unset writes to .outbox', async () => {
+  for (const VERCEL_ENV of ['', 'preview', 'development'])
+    for (const EMAIL_TRANSPORT of ['outbox', '']) {
+      transportEnv({ EMAIL_TRANSPORT, VERCEL_ENV, RESEND_API_KEY: FAKE_KEY })
+      expect(await sendsTo()).toBe('outbox')
+    }
+})
+
+test('a mistyped EMAIL_TRANSPORT is refused, naming the variable but not its value', () => {
+  for (const EMAIL_TRANSPORT of ['Resend', 'resend ', ' outbox', 'smtp']) {
+    transportEnv({ EMAIL_TRANSPORT, VERCEL_ENV: '', RESEND_API_KEY: FAKE_KEY })
+    expect(() => createEmailSender()).toThrow(/^EMAIL_TRANSPORT must be resend or outbox$/)
+  }
+})
+
+test('in production only EMAIL_TRANSPORT=resend is accepted', () => {
+  for (const EMAIL_TRANSPORT of ['outbox', '', 'Resend']) {
+    transportEnv({ EMAIL_TRANSPORT, VERCEL_ENV: 'production', RESEND_API_KEY: FAKE_KEY })
+    expect(() => createEmailSender()).toThrow(/^EMAIL_TRANSPORT must be resend in production$/)
+  }
 })
