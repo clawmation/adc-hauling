@@ -125,31 +125,36 @@ html:lang(vi) .field > label:not(.drop),html:lang(vi) .field > legend,html:lang(
 .ctas{display:flex;gap:var(--s3);flex-wrap:wrap;justify-content:center}
 
 .who{padding:var(--s9) 0}
-.who-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:var(--s8)}
-.door{display:flex;flex-direction:column}
-/* photo stays sharp on top and sides and fades into the heading below, so it has no box around it */
-/* photos run out to the screen edges: business to the left edge, homes to the right; text stays in the columns */
+.who-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--s9)}
+/* one row each: business has its photo on the left, homes on the right. Each photo runs out to its screen
+   edge and fades toward the text beside it, so it has no box around it */
+.door{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:var(--s8);align-items:center}
+.door:last-child{grid-template-columns:minmax(0,5fr) minmax(0,7fr)}
+.door:last-child img{order:1}
 .who{--bleed:max(var(--s6),calc((100vw - 1280px) / 2 + var(--s6)));overflow-x:clip}
 .door:first-child img{margin-left:calc(-1 * var(--bleed));width:calc(100% + var(--bleed))}
 .door:last-child img{margin-right:calc(-1 * var(--bleed));width:calc(100% + var(--bleed))}
-.door img{display:block;height:clamp(280px,30vw,480px);object-fit:cover;margin-bottom:var(--s5);
-  -webkit-mask-image:linear-gradient(to bottom,#000 55%,transparent 100%);mask-image:linear-gradient(to bottom,#000 55%,transparent 100%)}
-.door-body{display:flex;flex-direction:column;flex:1;position:relative}
+.door img{--fade:right;display:block;height:clamp(420px,42vw,600px);object-fit:cover;
+  -webkit-mask-image:linear-gradient(to var(--fade),#000 70%,transparent 100%);mask-image:linear-gradient(to var(--fade),#000 70%,transparent 100%)}
+.door:last-child img{--fade:left}
+.door-body{display:flex;flex-direction:column}
 .door h2{margin:0;font:200 var(--t-h2)/1.1 var(--sans);letter-spacing:-.04em}
 .door .for{margin:var(--s3) 0 var(--s5);color:var(--muted)}
 .door ul{list-style:none;margin:0 0 var(--s5);padding:0}
 .door li{padding:var(--s4) 0;border-top:1px solid var(--line)}
 .door li:last-child{border-bottom:1px solid var(--line)}
-.door .go{margin-top:auto;align-self:flex-start;font:500 var(--t-ui)/1 var(--sans);color:var(--blue);text-decoration:none;display:inline-flex;gap:var(--s2);align-items:center;min-height:48px}
+.door .go{align-self:flex-start;font:500 var(--t-ui)/1 var(--sans);color:var(--blue);text-decoration:none;display:inline-flex;gap:var(--s2);align-items:center;min-height:48px}
 .door .go:hover{text-decoration:underline;text-underline-offset:6px}
 .door .go:active{color:var(--blue-press)}
 
 @media (max-width:980px){
   .hero{min-height:0;padding:var(--s8) 0}
   .who{padding:var(--s8) 0}
-  .who-grid{grid-template-columns:minmax(0,1fr);gap:var(--s8)}
+  .who-grid{gap:var(--s8)}
   .who{--bleed:var(--s5)}
-  .door img{height:auto;aspect-ratio:3/2}
+  .door,.door:last-child{grid-template-columns:minmax(0,1fr);gap:var(--s5)}
+  .door img,.door:last-child img{order:0;height:auto;aspect-ratio:3/2}
+  .door img{-webkit-mask-image:linear-gradient(to bottom,#000 55%,transparent 100%);mask-image:linear-gradient(to bottom,#000 55%,transparent 100%)}
   .door:first-child img,.door:last-child img{margin-inline:calc(-1 * var(--bleed));width:calc(100% + 2 * var(--bleed))}
 }
 

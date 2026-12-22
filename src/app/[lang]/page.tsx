@@ -15,7 +15,7 @@ export async function generateMetadata({ params }: PageProps<'/[lang]'>): Promis
   return pageMetadata(lang, '/', { title: dict.home.title, description: dict.home.description })
 }
 
-const doorSizes = '(max-width: 980px) 100vw, 50vw'
+const doorSizes = '(max-width: 980px) 100vw, 60vw'
 
 export default async function Home({ params }: PageProps<'/[lang]'>) {
   const { lang } = await params
