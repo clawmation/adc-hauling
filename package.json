@@ -11,6 +11,7 @@
     "test": "vitest run --dir tests/unit",
     "test:int": "node scripts/with-local-env.mjs vitest run --dir tests/integration --no-file-parallelism",
     "test:e2e": "node scripts/with-local-env.mjs playwright test",
+    "db:push": "node scripts/supabase.mjs db push",
     "lint:design": "node scripts/lint-pages.mjs"
   },
   "dependencies": {
