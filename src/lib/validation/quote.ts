@@ -57,13 +57,6 @@ const phone = z
     }),
   )
 
-/** Empty means not given (null). A given phone must be valid. */
-const optionalPhone = z
-  .string({ error: 'phone' satisfies MessageKey })
-  .optional()
-  .transform((s) => ((s ?? '').trim() === '' ? null : s!))
-  .pipe(phone.nullable())
-
 /** Empty means not given (null). A given email must be valid. */
 const email = z
   .string(REQ)
@@ -118,22 +111,31 @@ export function makeJobSchema(now: () => Date) {
 
 export const jobSchema = makeJobSchema(() => new Date())
 
-/** Everything here is optional: the quote form requires only the ZIP code. */
+/** Name and phone are required, so there is always a way to reach the customer. */
 const detailsShape = {
-  name: optionalText(100),
-  phone: optionalPhone,
+  name: text(100),
+  phone,
   email,
   address: optionalText(200),
   contactPref,
 }
 
-export const detailsSchema = z.object(detailsShape, REQ)
+const requireEmailForPref = (
+  v: { contactPref: string; email: string | null },
+  ctx: z.RefinementCtx,
+) => {
+  if (v.contactPref === 'email' && v.email === null)
+    ctx.addIssue({ code: 'custom', path: ['email'], message: 'emailNeeded' satisfies MessageKey })
+}
+
+export const detailsSchema = z.object(detailsShape, REQ).superRefine(requireEmailForPref)
 
 /** "This is for": the quote form's kind. Business accounts have their own form. */
 const quoteKind = z.enum(['home', 'business'], REQ)
 
 export const quoteFieldsSchema = z
   .object({ kind: quoteKind, ...jobSchema.shape, ...detailsShape }, REQ)
+  .superRefine(requireEmailForPref)
 
 export const businessAccountSchema = z.object({
   company: text(120),

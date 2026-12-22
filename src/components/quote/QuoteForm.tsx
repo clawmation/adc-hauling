@@ -292,26 +292,21 @@ export function QuoteForm({
 
       <div className="step" id="step2" hidden={step !== 2}>
         <h2 id="step2-heading" tabIndex={-1}>{d.detailsHeading}</h2>
-        <p className="field-note">{d.reachNote}</p>
         <div className="row">
           <div className="field">
-            <label htmlFor="name">
-              {d.name} <span className="opt">{d.optional}</span>
-            </label>
+            <label htmlFor="name">{d.name}</label>
             <input id="name" autoComplete="name" value={values.name} onChange={(e) => set('name', e.target.value)} {...a11y('name', 'name')} />
             <FieldError id="name-error" message={err('name')} />
           </div>
           <div className="field">
-            <label htmlFor="phone">
-              {d.phone} <span className="opt">{d.optional}</span>
-            </label>
+            <label htmlFor="phone">{d.phone}</label>
             <input id="phone" type="tel" autoComplete="tel" value={values.phone} onChange={(e) => set('phone', e.target.value)} {...a11y('phone', 'phone')} />
             <FieldError id="phone-error" message={err('phone')} />
           </div>
         </div>
         <div className="field">
           <label htmlFor="email">
-            {d.email} <span className="opt">{d.optional}</span>
+            {d.email} {values.contactPref !== 'email' && <span className="opt">{d.optional}</span>}
           </label>
           <input id="email" type="email" autoComplete="email" value={values.email} onChange={(e) => set('email', e.target.value)} {...a11y('email', 'email')} />
           <FieldError id="email-error" message={err('email')} />

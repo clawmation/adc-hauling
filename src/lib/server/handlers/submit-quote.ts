@@ -57,7 +57,7 @@ function toColumns(input: SubmitInput): SubmitColumns {
   const f = input.fields
   return {
     kind: f.kind,
-    name: orNull(f.name),
+    name: f.name,
     phone: f.phone,
     email: f.email,
     contactPref: f.contactPref,

@@ -124,17 +124,30 @@ test('only a missing or bad ZIP code stops step 1', async ({ page }) => {
 })
 
 for (const lang of ['en', 'es', 'vi'] as const)
-  test(`a request with only a ZIP code is sent (${lang})`, async ({ page }) => {
+  test(`a request with only a ZIP code, name and phone is sent (${lang})`, async ({ page }) => {
     const t = dicts[lang]
     const ids = await open(page, lang)
     await page.getByLabel(t.quote.zip).fill('02134')
     await page.getByRole('button', { name: t.quote.continue }).click()
-    await expect(page.getByText(t.quote.reachNote)).toBeVisible()
+    // step 2 will not send without a way to reach the customer
+    await page.getByRole('button', { name: t.quote.send }).click()
+    await expect(page.locator('#name')).toBeFocused()
+    await expect(page.locator('#name')).toHaveAccessibleDescription(t.formErrors.required)
+    await expect(page.locator('#phone')).toHaveAccessibleDescription(t.formErrors.phone)
+    await expect(page.locator('#step2 [aria-invalid="true"]')).toHaveCount(2)
+    await page.locator('#name').fill('Lan Nguyen')
+    await page.locator('#phone').fill('(555) 555-0100')
+    // choosing email makes the email needed too
+    await page.getByRole('radio', { name: t.quote.contactEmail }).check()
+    await page.getByRole('button', { name: t.quote.send }).click()
+    await expect(page.locator('#email')).toBeFocused()
+    await expect(page.locator('#email')).toHaveAccessibleDescription(t.formErrors.emailNeeded)
+    await page.getByRole('radio', { name: t.quote.contactText }).check()
     await page.getByRole('button', { name: t.quote.send }).click()
     await expect(page).toHaveURL(`${prefix[lang]}/quote/sent`)
     expect(ids).toHaveLength(1)
     await waitNotified(ids[0])
-    expect(await getRow(ids[0])).toMatchObject({ zip: '02134', name: null, phone: null, email: null, address: null, description: null })
+    expect(await getRow(ids[0])).toMatchObject({ zip: '02134', name: 'Lan Nguyen', phone: '+15555550100', email: null, address: null, description: null })
     // no address to write to, so only the owner hears about it
     expect(outboxFor(ids[0]).map((m) => m.idempotencyKey.split('/')[0])).toEqual(['quote-owner'])
   })

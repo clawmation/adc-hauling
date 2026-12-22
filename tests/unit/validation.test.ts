@@ -82,9 +82,9 @@ describe('details', () => {
       phone: 'phone',
     })
   })
-  test('name and phone are optional, empty phone is stored as null', () => {
+  test('name and phone are required', () => {
     const r = parseDetails({ ...details, name: ' ', phone: ' ' })
-    expect(r.data).toMatchObject({ name: '', phone: null, email: null })
+    expect(issuesToFieldErrors(r.error!)).toEqual({ name: 'required', phone: 'phone' })
   })
   test('empty email is stored as null', () => {
     expect(parseDetails({ ...details, email: '' }).data?.email).toBeNull()
@@ -95,17 +95,18 @@ describe('details', () => {
     })
     expect(parseDetails({ ...details, email: 'sam@example.com' }).data?.email).toBe('sam@example.com')
   })
-  test('email is optional even when contact pref is email', () => {
-    expect(parseDetails({ ...details, contactPref: 'email', email: '' }).data?.email).toBeNull()
+  test('email required when contact pref is email', () => {
+    const r = parseDetails({ ...details, contactPref: 'email', email: '' })
+    expect(issuesToFieldErrors(r.error!)).toEqual({ email: 'emailNeeded' })
     expect(parseDetails({ ...details, contactPref: 'email', email: 'a@b.co' }).success).toBe(true)
   })
 })
 
 describe('quote fields', () => {
-  test('only the ZIP code has to be typed', () => {
+  test('only the ZIP code, name and phone have to be typed', () => {
     const blank = { kind: 'home', contactPref: 'text', description: '', preferredDate: '', name: '', phone: '', email: '', address: '' }
-    expect(quoteFieldsSchema.safeParse({ ...blank, zip: '95112' }).success).toBe(true)
-    expect(issuesToFieldErrors(quoteFieldsSchema.safeParse({ ...blank, zip: '' }).error!)).toEqual({ zip: 'zip' })
+    expect(quoteFieldsSchema.safeParse({ ...blank, zip: '95112', name: 'Sam', phone: '5555550100' }).success).toBe(true)
+    expect(issuesToFieldErrors(quoteFieldsSchema.safeParse(blank).error!)).toEqual({ zip: 'zip', name: 'required', phone: 'phone' })
   })
   test('kind is home or business', () => {
     for (const kind of ['home', 'business']) expect(quoteFieldsSchema.safeParse({ ...quoteFields, kind }).data?.kind).toBe(kind)
