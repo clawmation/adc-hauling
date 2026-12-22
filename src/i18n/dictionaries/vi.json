@@ -3,27 +3,141 @@
     "siteName": "ADC Hauling"
   },
   "home": {
-    "title": "Dọn rác và chở đồ cũ",
-    "description": "ADC Hauling chở đi đồ nội thất, rác xây dựng và đồ cũ trong nhà. Quý khách gửi ảnh để nhận báo giá."
+    "title": "ADC Hauling: dọn đồ bỏ và xà bần",
+    "description": "Dọn đồ bỏ và xà bần cho chủ nhà, nhà thầu và công ty quản lý bất động sản. Gửi hình những thứ cần dọn, ADC Hauling sẽ báo giá.",
+    "heroAlt": "Xe tải thùng màu trắng đậu cạnh một tòa nhà",
+    "headline": "Dọn đồ bỏ và xà bần, báo giá qua hình.",
+    "lead": "Chúng tôi nhận dọn cho chủ nhà, nhà thầu và công ty quản lý bất động sản. Quý khách gửi hình những thứ cần dọn, chúng tôi sẽ báo giá.",
+    "businessAccounts": "Tài khoản doanh nghiệp",
+    "who": "Khách hàng của chúng tôi",
+    "business": {
+      "heading": "Cho doanh nghiệp",
+      "for": "Nhà thầu, công ty quản lý bất động sản và cơ sở thương mại.",
+      "photoAlt": "Căn phòng đang sửa chữa, tường tháo trơ khung, xà bần trên sàn",
+      "items": {
+        "debris": "Xà bần xây dựng và sửa chữa",
+        "turnovers": "Dọn căn hộ khi đổi người thuê, dọn trống tòa nhà",
+        "recurring": "Đến lấy định kỳ theo lịch cố định",
+        "sites": "Nhiều địa điểm, chung một tài khoản"
+      },
+      "link": "Mở tài khoản"
+    },
+    "homes": {
+      "heading": "Cho gia đình",
+      "for": "Dọn một lần cho chủ nhà và người thuê nhà.",
+      "photoAlt": "Ghế cũ, nệm và đồ nội thất chất đống trước garage",
+      "items": {
+        "furniture": "Đồ nội thất và nệm",
+        "appliances": "Đồ điện gia dụng",
+        "cleanouts": "Dọn garage, tầng hầm hoặc dọn trống cả căn nhà",
+        "yard": "Rác vườn và xà bần sửa nhà"
+      }
+    }
+  },
+  "residential": {
+    "title": "Dọn đồ bỏ cho nhà ở: ADC Hauling",
+    "description": "Đồ nội thất, đồ điện gia dụng, dọn garage, rác vườn và xà bần sửa nhà. Quý khách gửi hình những thứ cần dọn, ADC Hauling sẽ báo giá.",
+    "heading": "Đồ gia đình chúng tôi nhận dọn",
+    "lead": "Dọn một lần cho chủ nhà và người thuê nhà.",
+    "takeLabel": "Đồ chúng tôi nhận dọn",
+    "take": {
+      "furniture": "Sofa, giường, nệm và các đồ nội thất khác",
+      "appliances": "Máy giặt, máy sấy, bếp và tủ lạnh",
+      "cleanouts": "Dọn garage và tầng hầm",
+      "estate": "Dọn trống cả căn nhà",
+      "yard": "Rác vườn: cành cây, bụi cây, lá đóng bao",
+      "remodel": "Xà bần sửa nhà: thạch cao, sàn, tủ bếp"
+    },
+    "howHeading": "Cách báo giá",
+    "how": {
+      "photos": "Quý khách gửi hình mọi thứ cần dọn.",
+      "price": "Chúng tôi xem hình và tính giá.",
+      "reply": "Chúng tôi báo giá qua tin nhắn, điện thoại hoặc email, theo cách quý khách chọn."
+    },
+    "notTakenHeading": "Đồ chúng tôi không nhận",
+    "notTakenPlaceholder": "[Danh sách đồ không nhận sẽ được xác nhận]",
+    "notTakenNote": "Không chắc? Quý khách cứ chụp vào hình và hỏi."
+  },
+  "business": {
+    "title": "Dọn xà bần cho doanh nghiệp: ADC Hauling",
+    "description": "Xà bần xây dựng, dọn căn hộ khi đổi người thuê và dọn trống tòa nhà cho nhà thầu, công ty quản lý bất động sản và cơ sở thương mại, một lần hoặc định kỳ. Mở tài khoản doanh nghiệp với ADC Hauling.",
+    "heading": "Dọn xà bần cho doanh nghiệp",
+    "lead": "Nhà thầu, quản lý nhà cho thuê và cơ sở thương mại.",
+    "cta": "Mở tài khoản",
+    "haulLabel": "Những gì chúng tôi dọn cho doanh nghiệp",
+    "haul": {
+      "debris": "Xà bần xây dựng và sửa nhà",
+      "turnovers": "Dọn căn hộ khi đổi người thuê",
+      "cleanouts": "Dọn trống tòa nhà, tầng hầm và kho",
+      "fixtures": "Kệ và đồ nội thất văn phòng cũ",
+      "recurring": "Đến lấy theo lịch cố định",
+      "sites": "Nhiều địa điểm, chung một tài khoản"
+    },
+    "accountHeading": "Mở tài khoản doanh nghiệp",
+    "accountIntro": "Quý khách cho biết về công ty và các địa điểm. Chúng tôi sẽ báo giá.",
+    "accountSchedule": "Dọn một lần, hoặc đến lấy hằng tuần, hai tuần một lần hay hằng tháng.",
+    "accountCall": "Muốn nói chuyện trực tiếp? Gọi"
+  },
+  "privacy": {
+    "title": "Quyền riêng tư: ADC Hauling",
+    "description": "Những thông tin ADC Hauling thu thập khi quý khách xin báo giá, lý do, thời gian lưu giữ và cách yêu cầu xóa.",
+    "heading": "Quyền riêng tư",
+    "lead": "Thông tin chúng tôi cần để báo giá và liên lạc.",
+    "collectLabel": "Những gì chúng tôi thu thập",
+    "collect": {
+      "photos": "Hình những thứ cần dọn",
+      "name": "Họ tên và số điện thoại",
+      "email": "Email, nếu quý khách cung cấp",
+      "address": "Mã ZIP và địa chỉ",
+      "notes": "Mô tả công việc và ngày mong muốn",
+      "ip": "Mã một chiều tạo từ địa chỉ IP, để chặn spam"
+    },
+    "keepHeading": "Thời gian lưu giữ",
+    "keep": {
+      "requests": "Yêu cầu và hình: 12 tháng.",
+      "unsent": "Hình của yêu cầu chưa gửi: 24 giờ.",
+      "sooner": "Sớm hơn, nếu quý khách yêu cầu."
+    },
+    "whoHeading": "Ai xử lý thông tin cho chúng tôi",
+    "who": {
+      "supabase": "Supabase lưu yêu cầu và hình của quý khách.",
+      "vercel": "Vercel vận hành trang web này.",
+      "resend": "Resend gửi email cho chúng tôi.",
+      "turnstile": "Cloudflare Turnstile kiểm tra để biết người thật gửi mẫu đơn.",
+      "analytics": "Vercel Analytics đếm lượt xem trang, không dùng cookie."
+    },
+    "deleteHeading": "Yêu cầu xóa thông tin",
+    "deleteCall": "Gọi",
+    "deleteEmail": "Email",
+    "deleteWho": "Cho chúng tôi biết họ tên và số điện thoại trong yêu cầu."
+  },
+  "sent": {
+    "title": "Đã gửi yêu cầu: ADC Hauling",
+    "description": "ADC Hauling đã nhận yêu cầu của quý khách và sẽ báo giá.",
+    "heading": "Chúng tôi đã nhận yêu cầu",
+    "lead": "Sau đây là các bước tiếp theo.",
+    "look": "Chúng tôi xem hình và thông tin quý khách đã gửi.",
+    "reply": "Chúng tôi báo giá qua tin nhắn, điện thoại hoặc email, theo cách quý khách đã chọn.",
+    "call": "Muốn thêm hoặc sửa thông tin, quý khách gọi"
   },
   "header": {
     "skip": "Chuyển đến nội dung",
     "mainNav": "Chính",
-    "business": "Doanh nghiệp",
-    "residential": "Nhà ở",
-    "contact": "Liên hệ",
-    "getQuote": "Nhận báo giá",
+    "business": "Doanh nghiệp",
+    "residential": "Nhà ở",
+    "contact": "Liên hệ",
+    "getQuote": "Nhận báo giá",
     "langName": "English"
   },
   "footer": {
-    "privacy": "Quyền riêng tư",
-    "googleProfile": "Hồ sơ Google",
+    "privacy": "Quyền riêng tư",
+    "googleProfile": "Hồ sơ Google",
     "rights": "ADC Hauling"
   },
   "notFound": {
-    "title": "Không tìm thấy trang",
-    "body": "Chúng tôi không tìm thấy trang này. Trang có thể đã đổi chỗ, hoặc địa chỉ bị gõ sai.",
-    "home": "Về trang chủ",
-    "quote": "Nhận báo giá"
+    "title": "Không tìm thấy trang",
+    "body": "Trang có thể đã đổi chỗ, hoặc địa chỉ bị gõ sai.",
+    "home": "Về trang chủ",
+    "quote": "Nhận báo giá"
   }
 }

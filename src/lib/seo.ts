@@ -24,6 +24,7 @@ export function pageMetadata(
       siteName: site.name,
       type: 'website',
       locale: ogLocale[locale],
+      images: [{ url: '/og.jpg', width: 1200, height: 630 }],
     },
   }
 }

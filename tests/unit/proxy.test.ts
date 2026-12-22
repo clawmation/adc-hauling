@@ -20,3 +20,7 @@ test('browser language never redirects', () => {
   expect(r.headers.get('x-middleware-rewrite')).toBe('http://localhost/en/quote')
   expect(r.headers.get('location')).toBeNull()
 })
+test('the locale reaches the global 404 in a request header', () => {
+  expect(run('/vi/nope').headers.get('x-middleware-request-x-locale')).toBe('vi')
+  expect(run('/nope').headers.get('x-middleware-request-x-locale')).toBe('en')
+})

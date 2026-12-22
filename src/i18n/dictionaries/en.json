@@ -3,8 +3,122 @@
     "siteName": "ADC Hauling"
   },
   "home": {
-    "title": "Junk removal and hauling",
-    "description": "ADC Hauling takes away furniture, renovation debris and household junk. Send photos for a quote."
+    "title": "ADC Hauling: junk and debris removal",
+    "description": "Junk and debris removal for homeowners, contractors and property managers. Send photos of what needs to go and ADC Hauling replies with a price.",
+    "heroAlt": "A white box truck parked beside a building",
+    "headline": "Junk and debris hauling, priced from photos.",
+    "lead": "We haul for homeowners, contractors and property managers. Send photos of the load and we’ll reply with a price.",
+    "businessAccounts": "Business accounts",
+    "who": "Who we work for",
+    "business": {
+      "heading": "For businesses",
+      "for": "Contractors, property managers and commercial sites.",
+      "photoAlt": "A room stripped down to the studs during a renovation, with debris on the floor",
+      "items": {
+        "debris": "Construction and renovation debris",
+        "turnovers": "Unit turnovers and building cleanouts",
+        "recurring": "Recurring pickups on a set schedule",
+        "sites": "Several sites under one account"
+      },
+      "link": "Set up an account"
+    },
+    "homes": {
+      "heading": "For homes",
+      "for": "One-time pickups for homeowners and renters.",
+      "photoAlt": "Old chairs, cushions and furniture piled up outside a garage",
+      "items": {
+        "furniture": "Furniture and mattresses",
+        "appliances": "Appliances",
+        "cleanouts": "Garage, basement and estate cleanouts",
+        "yard": "Yard waste and remodel debris"
+      }
+    }
+  },
+  "residential": {
+    "title": "Junk removal for homes: ADC Hauling",
+    "description": "Furniture, appliances, cleanouts, yard waste and remodel debris. Send photos of what needs to go and ADC Hauling replies with a price.",
+    "heading": "What we haul from homes",
+    "lead": "One-time pickups for homeowners and renters.",
+    "takeLabel": "What we take",
+    "take": {
+      "furniture": "Sofas, beds, mattresses and other furniture",
+      "appliances": "Washers, dryers, stoves and fridges",
+      "cleanouts": "Garage and basement cleanouts",
+      "estate": "Whole-house and estate cleanouts",
+      "yard": "Yard waste: branches, brush, bagged leaves",
+      "remodel": "Remodel debris: drywall, flooring, cabinets"
+    },
+    "howHeading": "How quoting works",
+    "how": {
+      "photos": "Send photos of everything that needs to go.",
+      "price": "We work out a price from the photos.",
+      "reply": "We reply by text, call or email, whichever you chose."
+    },
+    "notTakenHeading": "What we don’t take",
+    "notTakenPlaceholder": "[Items we don’t take, to be confirmed]",
+    "notTakenNote": "Not sure? Put it in your photos and ask."
+  },
+  "business": {
+    "title": "Hauling for businesses: ADC Hauling",
+    "description": "Construction debris, unit turnovers and cleanouts for contractors, property managers and commercial sites, one time or on a schedule. Open a business account with ADC Hauling.",
+    "heading": "Hauling for businesses",
+    "lead": "Contractors, property managers and commercial sites.",
+    "cta": "Open an account",
+    "haulLabel": "What we haul for businesses",
+    "haul": {
+      "debris": "Construction and remodel debris",
+      "turnovers": "Unit turnovers between tenants",
+      "cleanouts": "Building, basement and storage cleanouts",
+      "fixtures": "Old fixtures and office furniture",
+      "recurring": "Pickups on a set schedule",
+      "sites": "Several sites under one account"
+    },
+    "accountHeading": "Open a business account",
+    "accountIntro": "Tell us about your company and sites. We reply with pricing.",
+    "accountSchedule": "One-time jobs, or pickups weekly, every two weeks or monthly.",
+    "accountCall": "Rather talk it through? Call"
+  },
+  "privacy": {
+    "title": "Privacy: ADC Hauling",
+    "description": "What ADC Hauling collects when you ask for a quote, why, how long it is kept and how to have it deleted.",
+    "heading": "Privacy",
+    "lead": "What we collect to price your job and reach you.",
+    "collectLabel": "What we collect",
+    "collect": {
+      "photos": "Photos of what needs to go",
+      "name": "Your name and phone number",
+      "email": "Your email, if you give one",
+      "address": "Your ZIP code and street address",
+      "notes": "Your notes and preferred date",
+      "ip": "A one-way code from your IP address, to stop spam"
+    },
+    "keepHeading": "How long we keep it",
+    "keep": {
+      "requests": "Requests and photos: 12 months.",
+      "unsent": "Photos from an unsent request: 24 hours.",
+      "sooner": "Sooner, if you ask."
+    },
+    "whoHeading": "Who handles it for us",
+    "who": {
+      "supabase": "Supabase stores your request and photos.",
+      "vercel": "Vercel runs this website.",
+      "resend": "Resend sends our emails.",
+      "turnstile": "Cloudflare Turnstile checks that a person sent the form.",
+      "analytics": "Vercel Analytics counts visits without cookies."
+    },
+    "deleteHeading": "Ask us to delete it",
+    "deleteCall": "Call",
+    "deleteEmail": "Email",
+    "deleteWho": "Give us the name and phone number on the request."
+  },
+  "sent": {
+    "title": "Request sent: ADC Hauling",
+    "description": "ADC Hauling has your request and will reply with a price.",
+    "heading": "We have your request",
+    "lead": "Here is what happens next.",
+    "look": "We look at the photos and details you sent.",
+    "reply": "We reply with a price by text, call or email, the way you asked.",
+    "call": "To add or change anything, call"
   },
   "header": {
     "skip": "Skip to content",
@@ -22,7 +136,7 @@
   },
   "notFound": {
     "title": "Page not found",
-    "body": "We could not find that page. It may have moved, or the address may be mistyped.",
+    "body": "The page may have moved, or the address may be mistyped.",
     "home": "Back to home",
     "quote": "Get a quote"
   }

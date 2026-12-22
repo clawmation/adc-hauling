@@ -1,18 +1,11 @@
 import type { Metadata } from 'next'
-import { Inter_Tight } from 'next/font/google'
 import { Analytics } from '@vercel/analytics/next'
 import { notFound } from 'next/navigation'
 import { hasLocale, locales } from '@/i18n/locales'
 import { localBusinessJsonLd } from '@/lib/seo'
+import { sans } from '@/app/fonts'
+// gstack-lint-disable overflow-x-unclipped: globals.css sets overflow-x: clip on html and body, and the static pass does not follow this import
 import '@/styles/globals.css'
-
-const sans = Inter_Tight({
-  subsets: ['latin', 'vietnamese'],
-  weight: ['200', '400', '500'],
-  variable: '--sans',
-  display: 'swap',
-  fallback: ['system-ui', '-apple-system', 'Segoe UI', 'sans-serif'],
-})
 
 export const dynamicParams = false
 

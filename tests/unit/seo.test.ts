@@ -6,6 +6,7 @@ test('pageMetadata alternates', () => {
   expect(m.alternates?.canonical).toBe('/vi/quote')
   expect(m.alternates?.languages).toEqual({ en: '/quote', vi: '/vi/quote', 'x-default': '/quote' })
   expect(m.openGraph?.locale).toBe('vi_VN')
+  expect(m.openGraph?.images).toEqual([{ url: '/og.jpg', width: 1200, height: 630 }])
 })
 test('localBusinessJsonLd uses config values only', () => {
   const j = localBusinessJsonLd()
