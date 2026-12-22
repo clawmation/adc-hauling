@@ -25,6 +25,8 @@ There is one Supabase project, and it is the live one. There is no local or deve
 
 Emails are not sent in development. They are written as JSON files to `.outbox/`.
 
+Careful: a form sent under `npm run dev` is a real, untagged request in the production database, with its photos, and no test cleanup removes it; if its own send does not finish, the live retry job emails it to the owner. Remove one as in [When a customer asks us to delete their data](docs/runbook.md#when-a-customer-asks-us-to-delete-their-data), folder first, then row.
+
 ## Migrations
 
 1. Create the file: `node scripts/supabase.mjs migration new <name>`. The name uses lowercase letters, digits and underscores.
