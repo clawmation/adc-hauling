@@ -20,7 +20,7 @@ export default async function Quote({ params, searchParams }: PageProps<'/[lang]
   if (!hasLocale(lang)) notFound()
   const dict = await getDictionary(lang)
   const q = dict.quote
-  // links from the business pages open the form with "A business" chosen
+  // ?for=business opens the form with "A business" chosen; no page links with it yet
   const initialKind = (await searchParams).for === 'business' ? 'business' : 'home'
   return (
     <>

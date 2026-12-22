@@ -5,6 +5,10 @@ export default defineConfig({
   globalSetup: './tests/e2e/global-setup.ts',
   // Maps server-only to an empty module, so the e2e helpers can use the server's own db code.
   tsconfig: './tests/e2e/tsconfig.e2e.json',
+  // A test can wait up to 60 s for one photo to upload, and some wait twice (two languages, or a
+  // failed upload and its retry), plus up to 30 s for the email step. Playwright's default 30 s
+  // would end those tests before their own waits did.
+  timeout: 180_000,
   use: { baseURL: 'http://localhost:3100' },
   webServer: {
     command: 'npm run build && npm run start -- -p 3100',
