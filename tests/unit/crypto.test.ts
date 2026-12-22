@@ -1,4 +1,4 @@
-import { clientIp, hashIp, hashToken, newSubmitToken } from '@/lib/server/crypto'
+import { clientIp, hashIp, hashToken, newSubmitToken, tokenMatches } from '@/lib/server/crypto'
 
 test('token hash round trip', () => {
   const { token, hash } = newSubmitToken()
@@ -19,4 +19,14 @@ test('hashIp is keyed by the salt and hides the address', () => {
   expect(hashIp('203.0.113.9', 'salt-a')).toBe(h)
   expect(hashIp('203.0.113.9', 'salt-b')).not.toBe(h)
   expect(hashIp('203.0.113.10', 'salt-a')).not.toBe(h)
+})
+
+test('tokenMatches compares the token hash with the stored one', () => {
+  const { token, hash } = newSubmitToken()
+  expect(tokenMatches(token, hash)).toBe(true)
+  expect(tokenMatches(`${token}x`, hash)).toBe(false)
+  expect(tokenMatches(token, hashToken('other'))).toBe(false)
+  // A stored value of another length is a mismatch, not an error.
+  expect(tokenMatches(token, 'test-1-abcdef01:token')).toBe(false)
+  expect(tokenMatches(token, '')).toBe(false)
 })

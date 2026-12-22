@@ -21,7 +21,7 @@ const job = { description: 'Old couch and a mattress', zip: '95112', preferredDa
 const details = { name: 'Sam Lee', phone: '(555) 555-0100', email: '', contactPref: 'call' }
 const uuid = '3f2b8c1e-5a4d-4c6b-9e7f-1a2b3c4d5e6f'
 const manifestEntry = { n: 1, ext: 'jpg', thumb: true, width: 2000, height: 1500, bytes: 400000 }
-const quoteFields = { ...job, ...details }
+const quoteFields = { kind: 'home', ...job, ...details }
 const business = {
   company: 'Acme Remodeling',
   name: 'Pat Kim',
@@ -100,6 +100,21 @@ describe('details', () => {
     const r = parseDetails({ ...details, contactPref: 'email', email: '' })
     expect(issuesToFieldErrors(r.error!)).toEqual({ email: 'emailNeeded' })
     expect(parseDetails({ ...details, contactPref: 'email', email: 'a@b.co' }).success).toBe(true)
+  })
+})
+
+describe('quote fields', () => {
+  test('kind is home or business', () => {
+    for (const kind of ['home', 'business']) expect(quoteFieldsSchema.safeParse({ ...quoteFields, kind }).data?.kind).toBe(kind)
+    for (const kind of [undefined, 'business_account', 'office'])
+      expect(issuesToFieldErrors(quoteFieldsSchema.safeParse({ ...quoteFields, kind }).error!)).toEqual({ kind: 'required' })
+  })
+  test('street address is optional, at most 200 characters', () => {
+    expect(quoteFieldsSchema.safeParse(quoteFields).data?.address).toBe('')
+    expect(quoteFieldsSchema.safeParse({ ...quoteFields, address: ' 12 Main St ' }).data?.address).toBe('12 Main St')
+    expect(issuesToFieldErrors(quoteFieldsSchema.safeParse({ ...quoteFields, address: 'a'.repeat(201) }).error!)).toEqual({
+      address: 'tooLong',
+    })
   })
 })
 

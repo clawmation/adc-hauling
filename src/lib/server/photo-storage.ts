@@ -85,6 +85,14 @@ export async function removePaths(db: SupabaseClient, paths: string[]): Promise<
   if (error) fail(`remove ${paths.length} files`, error)
 }
 
+/** Removes these files (names from listUploaded) from the request's folder, and nothing outside it. */
+export async function removeFiles(db: SupabaseClient, id: string, names: string[]): Promise<void> {
+  const dir = folder(id)
+  for (const name of names)
+    if (name === '' || name === '.' || name === '..' || name.includes('/')) throw new Error('photo path: not a file name')
+  await removePaths(db, names.map((name) => `${dir}/${name}`))
+}
+
 export async function deleteQuoteFolder(db: SupabaseClient, id: string): Promise<void> {
   const names = await listUploaded(db, id)
   await removePaths(db, [...names].map((name) => `${folder(id)}/${name}`))

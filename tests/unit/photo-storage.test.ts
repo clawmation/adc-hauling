@@ -1,7 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { describe, expect, test } from 'vitest'
 import { PHOTO_EXTS, type PhotoExt } from '@/lib/photos/types'
-import { createUploadTargets, deleteQuoteFolder, listUploaded, photoPath, thumbPath } from '@/lib/server/photo-storage'
+import { createUploadTargets, deleteQuoteFolder, listUploaded, photoPath, removeFiles, thumbPath } from '@/lib/server/photo-storage'
 
 const id = '0b7e5c1a-3f2d-4e8b-9a6c-1d2e3f4a5b6c'
 // Any storage call would throw on this; the path checks must fail first.
@@ -42,6 +42,13 @@ describe('photo paths', () => {
       await expect(listUploaded(noDb, bad), bad).rejects.toThrow(/not a request id/)
       await expect(deleteQuoteFolder(noDb, bad), bad).rejects.toThrow(/not a request id/)
     }
+  })
+
+  test('removeFiles names only files directly in the request folder', async () => {
+    await expect(removeFiles(noDb, id, [])).resolves.toBeUndefined()
+    for (const bad of badIds) await expect(removeFiles(noDb, bad, ['0.jpg']), bad).rejects.toThrow(/not a request id/)
+    for (const name of ['', '.', '..', 'a/b', '../0.jpg', `../../quotes/${id}/0.jpg`])
+      await expect(removeFiles(noDb, id, ['0.jpg', name]), name).rejects.toThrow(/not a file name/)
   })
 
   test('upload targets check every slot before any storage call', async () => {

@@ -1,7 +1,7 @@
 import 'server-only'
 import type { PhotoExt } from '@/lib/photos/types'
 import { startRequestSchema } from '@/lib/validation/quote'
-import { clientIp, hashIp, hashToken, newSubmitToken } from '../crypto'
+import { clientIp, hashIp, newSubmitToken, tokenMatches } from '../crypto'
 import type { Deps } from '../deps'
 import { createUploadTargets, type UploadTarget } from '../photo-storage'
 import {
@@ -15,6 +15,12 @@ import {
 
 /** A submit token works for 2 hours from the start of its request. */
 export const SUBMIT_TOKEN_TTL_MS = 2 * 60 * 60 * 1000
+
+/** Whether a request started at `createdAt` is still within its 2 hours. A time that can't be read never is. */
+export function inTime(createdAt: string, now: Date): boolean {
+  // NaN <= x is false, so an unreadable time fails this check instead of passing it.
+  return now.getTime() - Date.parse(createdAt) <= SUBMIT_TOKEN_TTL_MS
+}
 
 const ERROR_STATUS = {
   invalid: 400,
@@ -66,8 +72,8 @@ export async function handleStartQuote(req: Request, deps: Deps): Promise<Respon
   }
 
   const row = await getQuote(deps.db, input.quoteId)
-  if (!row || row.submitTokenHash !== hashToken(input.submitToken)) return fail('token')
-  if (deps.now().getTime() - Date.parse(row.createdAt) > SUBMIT_TOKEN_TTL_MS) return fail('expired')
+  if (!row || !tokenMatches(input.submitToken, row.submitTokenHash)) return fail('token')
+  if (!inTime(row.createdAt, deps.now())) return fail('expired')
   if (row.status !== 'uploading') return fail('expired')
   try {
     return Response.json({ uploads: await reserveUploads(deps, row.id, input.photos) })

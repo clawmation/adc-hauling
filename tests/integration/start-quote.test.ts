@@ -4,6 +4,7 @@ import { SUBMIT_TOKEN_TTL_MS, handleStartQuote } from '@/lib/server/handlers/sta
 import { getQuote, submitQuote } from '@/lib/server/quotes-repo'
 import { db, track } from '../helpers/db'
 import { ipHashFor, post, testDeps, testIp } from '../helpers/deps'
+import { tagAsTest } from '../helpers/quote-flow'
 
 const HOUR = 3_600_000
 const deps = testDeps()
@@ -170,6 +171,9 @@ test('more photos with a wrong token → 401, after 2 hours → 410', async () =
   const late = await handleStartQuote(more(s, photos), testDeps({ now: () => new Date(createdAt + SUBMIT_TOKEN_TTL_MS + 1000) }))
   expect(late.status).toBe(410)
   expect(await late.json()).toEqual({ error: 'expired' })
+  // a clock that can't be read counts as expired
+  const unreadable = await handleStartQuote(more(s, photos), testDeps({ now: () => new Date(Number.NaN) }))
+  expect(unreadable.status).toBe(410)
   // exactly 2 hours is still in time
   const edge = await handleStartQuote(more(s, photos), testDeps({ now: () => new Date(createdAt + SUBMIT_TOKEN_TTL_MS) }))
   expect(edge.status).toBe(200)
@@ -179,7 +183,9 @@ test('more photos with a wrong token → 401, after 2 hours → 410', async () =
 
 test('more photos after the request was submitted → 410', async () => {
   const s = await started()
-  // Submitted far in the future, so if this run is killed the row is never due for the notify cron.
+  // Tagged so the stale-row sweep finds it, and submitted far in the future, so if this run
+  // is killed the row is never due for the notify cron.
+  await tagAsTest(s.quoteId)
   expect(await submitQuote(db, s.quoteId, {}, [], new Date('2999-01-01T00:00:00Z'))).toBe(true)
   const res = await handleStartQuote(more(s, [{ ext: 'jpg', thumb: true }]), deps)
   expect(res.status).toBe(410)

@@ -109,6 +109,7 @@ const detailsShape = {
   name: text(100),
   phone,
   email,
+  address: optionalText(200),
   contactPref,
 }
 
@@ -122,8 +123,11 @@ const requireEmailForPref = (
 
 export const detailsSchema = z.object(detailsShape, REQ).superRefine(requireEmailForPref)
 
+/** "This is for": the quote form's kind. Business accounts have their own form. */
+const quoteKind = z.enum(['home', 'business'], REQ)
+
 export const quoteFieldsSchema = z
-  .object({ ...jobSchema.shape, ...detailsShape }, REQ)
+  .object({ kind: quoteKind, ...jobSchema.shape, ...detailsShape }, REQ)
   .superRefine(requireEmailForPref)
 
 export const businessAccountSchema = z.object({

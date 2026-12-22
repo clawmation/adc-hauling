@@ -1,9 +1,16 @@
 import 'server-only'
-import { createHash, createHmac, randomBytes } from 'node:crypto'
+import { createHash, createHmac, randomBytes, timingSafeEqual } from 'node:crypto'
 
 /** SHA-256 hex of a submit token; only this is stored. */
 export function hashToken(t: string): string {
   return createHash('sha256').update(t).digest('hex')
+}
+
+/** Whether the token hashes to the stored hash, compared in constant time. Any other length is a mismatch. */
+export function tokenMatches(token: string, storedHash: string): boolean {
+  const given = Buffer.from(hashToken(token))
+  const stored = Buffer.from(storedHash)
+  return given.length === stored.length && timingSafeEqual(given, stored)
 }
 
 /** A random submit token (32 bytes, base64url) and its hash. */
