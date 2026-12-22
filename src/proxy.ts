@@ -21,5 +21,6 @@ export function proxy(request: NextRequest): NextResponse {
 }
 
 export const config = {
-  matcher: '/((?!api|_next/static|_next/image|images|og.jpg|favicon.ico|sitemap.xml|robots.txt).*)',
+  // _vercel serves Vercel Analytics (/_vercel/insights/*); a rewrite to /en/_vercel/... would 404 it
+  matcher: '/((?!api|_next/static|_next/image|_vercel|images|og.jpg|favicon.ico|sitemap.xml|robots.txt).*)',
 }
