@@ -220,12 +220,15 @@ html:lang(vi) .field > label:not(.drop),html:lang(vi) .field > legend,html:lang(
 .drop:has(input[aria-invalid="true"]){border-color:var(--error)}
 .thumbs{margin:0;padding:0;list-style:none}
 .thumb-cell{display:flex;flex-direction:column;min-width:0}
-.thumb{position:relative}
+.thumb{position:relative;container-type:inline-size}
 button.thumb{width:100%;border:0;text-align:left;cursor:pointer}
 .thumb img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .thumb span,.thumb em{position:relative;background:var(--paper);padding:0 var(--s1);border-radius:var(--r-btn)}
-/* a badge wraps to a second line on a narrow tile rather than cutting a word off ("Không phải hình") */
+/* a badge wraps rather than cutting a word off; on a tile under 80 px (a 320 px phone; 64 px inside its
+   padding) "Không phải hình" needs three lines, so the file name gives way to it (the Remove button under
+   the tile still names the file) */
 .thumb em{position:absolute;top:var(--s2);left:var(--s2);max-width:calc(100% - 2 * var(--s2));font-style:normal;font-weight:500;overflow-wrap:break-word}
+@container (width < 64px){.thumb em + span{display:none}}
 .thumb[data-status="preparing"] img,.thumb[data-status="uploading"] img{opacity:.6}
 .thumb[data-status="failed"]{box-shadow:inset 0 0 0 2px var(--error)}
 .thumb[data-status="failed"] em,.thumb[data-status="rejected"] em{color:var(--error)}
