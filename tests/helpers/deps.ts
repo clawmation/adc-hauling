@@ -50,7 +50,7 @@ export function post(body: unknown, headers: Record<string, string> = {}): Reque
 export const ipHashFor = (ip: string, deps: Deps) => hashIp(ip, deps.ipSalt)
 
 async function cleanupRateLimits(): Promise<void> {
-  const hashes = [...ipsUsed].flatMap((ip) => [...saltsUsed].map((salt) => hashIp(ip, salt)))
+  const hashes = [...ipsUsed].flatMap((ip) => [...saltsUsed].flatMap((salt) => [hashIp(ip, salt), hashIp(`pickup:${ip}`, salt)]))
   if (hashes.length > 0) await db.from('rate_limits').delete().in('ip_hash', hashes).throwOnError()
 }
 

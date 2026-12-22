@@ -73,7 +73,11 @@ export async function handleStartQuote(
     const pickup = input.form === 'pickup'
     const user = pickup ? await getUser() : null
     if (pickup && !user?.companyId) return fail('login')
-    if (!(await hitRateLimit(deps.db, ipHash, deps.now(), pickup ? PICKUPS_PER_HOUR : undefined))) return fail('rate_limited')
+    // Pickups are counted apart, so a busy office doesn't use up the public form's limit.
+    const allowed = pickup
+      ? await hitRateLimit(deps.db, hashIp(`pickup:${clientIp(req.headers)}`, deps.ipSalt), deps.now(), PICKUPS_PER_HOUR)
+      : await hitRateLimit(deps.db, ipHash, deps.now())
+    if (!allowed) return fail('rate_limited')
     const { token, hash } = newSubmitToken()
     const kind = ({ quote: 'home', pickup: 'business', business_account: 'business_account' } as const)[input.form]
     const { id } = await createQuote(deps.db, { locale: input.locale, kind, tokenHash: hash, ipHash, companyId: user?.companyId ?? undefined, isDemo: user?.isDemo })

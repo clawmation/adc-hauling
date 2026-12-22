@@ -7,6 +7,7 @@ import { endSession, requireCustomer, setSessionCookie } from '@/lib/server/acco
 import { addSite, removeSite, updateCompany } from '@/lib/server/accounts/customer-repo'
 import { checkPassword, hitLoginLimit, login, type LoginState } from '@/lib/server/accounts/login'
 import { acceptLoginLink, savePasswordWith } from '@/lib/server/accounts/login-links'
+import { isCustomer } from '@/lib/server/accounts/sessions'
 import { requireEnv } from '@/lib/server/env'
 import { createServiceClient } from '@/lib/server/supabase'
 import { companyDetailsSchema, issuesToFieldErrors, siteSchema, type MessageKey } from '@/lib/validation/quote'
@@ -17,7 +18,7 @@ const known = (locale: string): Locale => (hasLocale(locale) ? locale : defaultL
 
 export async function customerLogin(locale: Locale, _: LoginState, form: FormData): Promise<LoginState> {
   const email = String(form.get('email') ?? '')
-  const result = await login({ email, password: form.get('password') }, (user) => user.companyId !== null, {
+  const result = await login({ email, password: form.get('password') }, isCustomer, {
     db: createServiceClient(),
     now: () => new Date(),
     ipSalt: requireEnv('IP_HASH_SALT'),
@@ -49,7 +50,7 @@ export async function pickPassword(locale: Locale, token: string, password: stri
   }
   if (!result.ok) return result.error
   await setSessionCookie(result.token, result.expiresAt)
-  redirect(localePath(known(locale), '/account'))
+  redirect(result.role === 'owner' ? '/admin' : localePath(known(locale), '/account'))
 }
 
 export type FieldState = { saved: boolean; errors: Record<string, MessageKey> }

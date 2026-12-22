@@ -10,6 +10,10 @@ export type AppUser = {
   isDemo: boolean
 }
 
+/** A business login. An owner is never one, even with a company set. */
+export const isCustomer = (user: AppUser | null): user is AppUser & { companyId: string } =>
+  user?.role === 'customer' && user.companyId !== null
+
 export const SESSION_DAYS = 30
 
 type UserRow = {

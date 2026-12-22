@@ -4,7 +4,7 @@ import { cookies } from 'next/headers'
 import { redirect } from 'next/navigation'
 import { localePath, type Locale } from '@/i18n/locales'
 import { createServiceClient } from '../supabase'
-import { deleteSession, userForSession, type AppUser } from './sessions'
+import { deleteSession, isCustomer, userForSession, type AppUser } from './sessions'
 
 const COOKIE = 'adc_session'
 
@@ -24,8 +24,8 @@ export async function requireOwner(): Promise<AppUser> {
 /** The signed-in user with their company; anyone else goes to the business login. Every account page and action calls it. */
 export async function requireCustomer(locale: Locale): Promise<AppUser & { companyId: string }> {
   const user = await currentUser()
-  if (!user?.companyId) redirect(localePath(locale, '/account/login'))
-  return { ...user, companyId: user.companyId }
+  if (!isCustomer(user)) redirect(localePath(locale, '/account/login'))
+  return user
 }
 
 /** Only in a server action or route handler: pages can't set cookies. */

@@ -113,7 +113,7 @@ A build with all of those variables missing was checked and completes. You do no
 On your computer, in the project folder, run `npm run create-login -- owner`. It asks for an email and a password of at least 10 characters, and nothing you type for the password is shown. Then log in at `/admin`.
 
 - Forgot the password? Run the same command with the same email and pick a new one. It logs out every browser that was signed in.
-- `npm run create-login -- dev` makes two demo logins with sample data only and one made-up password, shown once: `demo-owner@adchauling.com` for `/admin` and `demo-business@adchauling.com` for `/account`.
+- `npm run create-login -- dev` makes two demo logins with sample data only and one made-up password, shown once: `demo-owner@adchauling.com` for `/admin` and `demo-business@adchauling.com` for `/account`. `npm run create-login -- dev-links` prints a one-time link for each instead, good for a day, so you can pick the passwords on a phone.
 
 ## 9. Test it from a phone
 

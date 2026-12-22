@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, describe, expect, test } from 'vitest'
+import { afterAll, beforeAll, describe, expect, test, vi } from 'vitest'
 import {
   approveBusiness,
   getRequest,
@@ -17,8 +17,9 @@ import {
   removeSite,
   updateCompany,
 } from '@/lib/server/accounts/customer-repo'
-import { acceptLoginLink, createLoginLink } from '@/lib/server/accounts/login-links'
+import { acceptLoginLink, createLoginLink, savePasswordWith } from '@/lib/server/accounts/login-links'
 import { createSession, deleteSession, userForSession, type AppUser } from '@/lib/server/accounts/sessions'
+import { hashToken } from '@/lib/server/crypto'
 import { handleStartQuote } from '@/lib/server/handlers/start-quote'
 import { handleSubmitQuote } from '@/lib/server/handlers/submit-quote'
 import { anon, db, marker, track } from '../helpers/db'
@@ -197,6 +198,50 @@ describe('login links', () => {
     expect(await use(b.token)).toEqual({ ok: false, error: 'link' })
     await setCompanyActive(db, true, demo.companyId, true)
   })
+})
+
+test('a link never changes the password of a login that already belongs to someone', async () => {
+  // Supabase's admin calls are stand-ins here, so no login is made or changed.
+  const updateUserById = vi.fn(async () => ({ data: {}, error: null }))
+  const admin = {
+    createUser: async () => ({ data: { user: null }, error: { code: 'email_exists' } }),
+    listUsers: async () => ({ data: { users: [{ id: 'taken', email: 'owner@example.com' }] }, error: null }),
+    updateUserById,
+  }
+  const fake = (linked: object | null) => {
+    const q = { select: () => q, eq: () => q, maybeSingle: () => q, throwOnError: async () => ({ data: linked }) }
+    return { auth: { admin }, from: () => q } as unknown as typeof db
+  }
+  const login = { email: 'owner@example.com', authUserId: null }
+  await expect(savePasswordWith(fake({ id: 'u' }))(login, 'long enough password')).rejects.toThrow('another login')
+  expect(updateUserById).not.toHaveBeenCalled()
+  expect(await savePasswordWith(fake(null))(login, 'long enough password')).toBe('taken')
+  expect(updateUserById).toHaveBeenCalledOnce()
+})
+
+test('a link works for a demo owner, never for a real one', async () => {
+  const hashes = ['demo', 'real'].map((kind) => hashToken(`${marker}:${kind}`))
+  const { data: users } = await db
+    .from('app_users')
+    .insert([true, false].map((is_demo) => ({ role: 'owner', is_demo, email: `${marker}-${is_demo}@example.com` })))
+    .select('id, is_demo')
+    .throwOnError()
+  try {
+    const expires_at = new Date(Date.now() + 60_000).toISOString()
+    await db
+      .from('login_links')
+      .insert(users.map((u) => ({ user_id: u.id, token_hash: hashes[u.is_demo ? 0 : 1], expires_at })))
+      .throwOnError()
+    const save = vi.fn(async () => 'weak' as const)
+    const open = (kind: string) => acceptLoginLink(db, `${marker}:${kind}`, 'long enough password', new Date(), save)
+    expect(await open('real')).toEqual({ ok: false, error: 'link' })
+    expect(save).not.toHaveBeenCalled()
+    // the stand-in refuses the password, so no Supabase login is made
+    expect(await open('demo')).toEqual({ ok: false, error: 'weak' })
+    expect(save).toHaveBeenCalledOnce()
+  } finally {
+    await db.from('app_users').delete().in('id', users.map((u) => u.id)).throwOnError()
+  }
 })
 
 describe('asking for a pickup', () => {

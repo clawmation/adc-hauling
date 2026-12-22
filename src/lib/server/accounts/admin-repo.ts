@@ -178,8 +178,21 @@ export async function listCompanies(db: SupabaseClient, demo: boolean): Promise<
   }))
 }
 
-/** Turns a company's logins off, at once and for every browser, or back on. */
+/** Turns a company's logins off, at once and for every browser, or back on. Old sessions and links stay ended. */
 export async function setCompanyActive(db: SupabaseClient, demo: boolean, id: string, active: boolean): Promise<void> {
   if (!isUuid(id)) return
   await db.from('companies').update({ active }).eq('id', id).eq('is_demo', demo).throwOnError()
+  if (active) return
+  // business logins only: this never logs an owner out
+  const { data } = await db
+    .from('app_users')
+    .select('id')
+    .eq('company_id', id)
+    .eq('is_demo', demo)
+    .eq('role', 'customer')
+    .throwOnError()
+  const users = data.map((u) => u.id as string)
+  if (users.length === 0) return
+  await db.from('app_sessions').delete().in('user_id', users).throwOnError()
+  await db.from('login_links').delete().in('user_id', users).throwOnError()
 }

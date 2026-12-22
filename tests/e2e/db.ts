@@ -114,7 +114,7 @@ export async function cleanup(): Promise<void> {
   const salt = process.env.IP_HASH_SALT
   if (!salt) throw new Error('IP_HASH_SALT is not set')
   // Only test traffic ever comes from these documentation-range addresses, so their hashes match no real row.
-  const hashes = [...usedIps].map((ip) => hashIp(ip, salt))
+  const hashes = [...usedIps].flatMap((ip) => [hashIp(ip, salt), hashIp(`pickup:${ip}`, salt)])
 
   // Deletes.
   if (hashes.length > 0)

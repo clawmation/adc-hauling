@@ -3,9 +3,11 @@
 //   npm run create-login -- dev     two demo logins with sample data only: one for the owner's
 //                                   pages and one for the business pages, with one new password
 //                                   that it makes up and shows once
+//   npm run create-login -- dev-links   the same two demo logins, but it prints a one-time link for
+//                                   each (good for a day) and whoever opens it picks the password
 // For your own login it asks for the email and the password, which is never shown, logged or
 // stored here: it goes straight to Supabase.
-import { randomBytes } from 'node:crypto'
+import { createHash, randomBytes } from 'node:crypto'
 import { existsSync } from 'node:fs'
 import { createInterface } from 'node:readline/promises'
 import { Writable } from 'node:stream'
@@ -20,8 +22,8 @@ function stop(message) {
 }
 
 const kind = process.argv[2]
-if (process.argv.length !== 3 || !['owner', 'dev'].includes(kind)) stop('Usage: npm run create-login -- owner   (or: dev)')
-if (!process.stdin.isTTY) stop('Run this in a terminal, so only you see the password.')
+if (process.argv.length !== 3 || !['owner', 'dev', 'dev-links'].includes(kind)) stop('Usage: npm run create-login -- owner   (or: dev, dev-links)')
+if (kind !== 'dev-links' && !process.stdin.isTTY) stop('Run this in a terminal, so only you see the password.')
 
 const envFile = new URL('../.env.local', import.meta.url)
 if (existsSync(envFile)) process.loadEnvFile(envFile)
@@ -46,7 +48,7 @@ async function askHidden(question) {
 }
 
 console.log(`This changes the live database (${new URL(url).hostname}).`)
-const isDemo = kind === 'dev'
+const isDemo = kind !== 'owner'
 let email = null
 let password = randomBytes(12).toString('hex')
 if (!isDemo) {
@@ -96,8 +98,29 @@ async function saveLogin(address, role, companyId) {
   console.log(`${existing ? 'New password saved' : 'Login created'}: ${address}, at ${role === 'owner' ? '/admin' : '/account'} on the site.`)
 }
 
+/** A one-time link to pick a demo login's password, on the live site. Ends its earlier links. */
+async function makeLink(address, role, companyId) {
+  const { data: user } = await db
+    .from('app_users')
+    .upsert({ email: address, role, is_demo: true, company_id: companyId }, { onConflict: 'email' })
+    .select('id')
+    .single()
+    .throwOnError()
+  const token = randomBytes(32).toString('base64url')
+  await db.from('login_links').delete().eq('user_id', user.id).throwOnError()
+  await db
+    .from('login_links')
+    .insert({ token_hash: createHash('sha256').update(token).digest('hex'), user_id: user.id, expires_at: new Date(Date.now() + 86_400_000).toISOString() })
+    .throwOnError()
+  console.log(`${address}\n  https://www.adchauling.com/account/password#${token}`)
+}
+
 try {
-  if (isDemo) {
+  if (kind === 'dev-links') {
+    const companyId = await seedDemo(db)
+    await makeLink('demo-owner@adchauling.com', 'owner', null)
+    await makeLink('demo-business@adchauling.com', 'customer', companyId)
+  } else if (isDemo) {
     const companyId = await seedDemo(db)
     // On the business's own domain, so the addresses can't belong to anyone else. Nothing is ever sent to them.
     await saveLogin('demo-owner@adchauling.com', 'owner', null)

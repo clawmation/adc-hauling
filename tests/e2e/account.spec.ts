@@ -158,10 +158,16 @@ test('the owner makes a login link, and turning a business off logs it out', asy
   await page.goto('/admin/businesses')
   await card.getByRole('button', { name: 'Turn login on' }).click()
   await expect(card.getByRole('button', { name: 'Turn login off' })).toBeVisible()
+  // turning it back on doesn't bring the old session back
+  await signIn(page)
+  await page.goto('/account')
+  await expect(page).toHaveURL('/account/login')
 })
 
-// last: it ends the shared session
 test('logging out', async ({ page }) => {
+  // its own session: turning the business off above ended the shared one
+  const token = (await signInAs(db, demo, 'customer')).token
+  const signIn = (page: Page) => page.context().addCookies([{ name: 'adc_session', value: token, url: 'http://localhost:3100' }])
   await signIn(page)
   await page.goto('/vi/account')
   await page.getByRole('button', { name: 'Đăng xuất' }).click()

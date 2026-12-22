@@ -3,7 +3,7 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import type { Locale } from '@/i18n/locales'
 import { hashToken, newSubmitToken } from '../crypto'
 import { isUuid } from './ids'
-import { createSession } from './sessions'
+import { createSession, type AppUser } from './sessions'
 
 export const LINK_DAYS = 7
 export const MIN_PASSWORD = 10
@@ -74,6 +74,9 @@ export function savePasswordWith(db: SupabaseClient): SavePassword {
       // Left by an earlier try that stopped halfway. The owner sent the link for this email, so its holder may set the password.
       id = await findByEmail(email)
       if (!id) throw error
+      // But never the password of a login that already belongs to someone here, such as the owner.
+      const { data: linked } = await db.from('app_users').select('id').eq('auth_user_id', id).maybeSingle().throwOnError()
+      if (linked) throw new Error('this email already belongs to another login')
     }
     const { error } = await db.auth.admin.updateUserById(id, { password })
     if (error?.code === 'weak_password') return 'weak'
@@ -82,7 +85,7 @@ export function savePasswordWith(db: SupabaseClient): SavePassword {
   }
 }
 
-export type AcceptResult = { ok: true; token: string; expiresAt: Date } | { ok: false; error: 'link' | 'short' | 'weak' }
+export type AcceptResult = { ok: true; token: string; expiresAt: Date; role: AppUser['role'] } | { ok: false; error: 'link' | 'short' | 'weak' }
 
 /** Uses a link: saves the password, logs out every other browser and signs this one in. The link then stops working. */
 export async function acceptLoginLink(
@@ -94,15 +97,24 @@ export async function acceptLoginLink(
 ): Promise<AcceptResult> {
   const { data } = await db
     .from('login_links')
-    .select('app_users(id, email, auth_user_id, companies(active))')
+    .select('app_users(id, role, is_demo, email, auth_user_id, companies(active))')
     .eq('token_hash', hashToken(token))
     .gt('expires_at', now.toISOString())
     .maybeSingle()
     .throwOnError()
   const user = data?.app_users as unknown as
-    | { id: string; email: string | null; auth_user_id: string | null; companies: { active: boolean } | null }
+    | {
+        id: string
+        role: AppUser['role']
+        is_demo: boolean
+        email: string | null
+        auth_user_id: string | null
+        companies: { active: boolean } | null
+      }
     | undefined
-  if (!user?.email || !user.companies?.active) return { ok: false, error: 'link' }
+  // A business needs its company turned on. The real owner's password is never set by a link, only the demo owner's.
+  const allowed = user?.role === 'customer' ? user.companies?.active : user?.is_demo
+  if (!user?.email || !allowed) return { ok: false, error: 'link' }
   if (password.length < MIN_PASSWORD) return { ok: false, error: 'short' }
   if (Buffer.byteLength(password) > MAX_PASSWORD_BYTES) return { ok: false, error: 'weak' }
 
@@ -111,5 +123,5 @@ export async function acceptLoginLink(
   await db.from('app_users').update({ auth_user_id: authUserId }).eq('id', user.id).throwOnError()
   await db.from('login_links').delete().eq('user_id', user.id).throwOnError()
   await db.from('app_sessions').delete().eq('user_id', user.id).throwOnError()
-  return { ok: true, ...(await createSession(db, user.id, now)) }
+  return { ok: true, role: user.role, ...(await createSession(db, user.id, now)) }
 }

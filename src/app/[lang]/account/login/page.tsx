@@ -8,11 +8,12 @@ import { site } from '@/config/site'
 import { getDictionary } from '@/i18n/get-dictionary'
 import { hasLocale, localePath } from '@/i18n/locales'
 import { currentUser } from '@/lib/server/accounts/current-user'
+import { isCustomer } from '@/lib/server/accounts/sessions'
 
 export default async function CustomerLogin({ params }: PageProps<'/[lang]/account/login'>) {
   const { lang } = await params
   if (!hasLocale(lang)) notFound()
-  if ((await currentUser())?.companyId) redirect(localePath(lang, '/account'))
+  if (isCustomer(await currentUser())) redirect(localePath(lang, '/account'))
   const dict = await getDictionary(lang)
   const t = dict.account.login
   return (
