@@ -1,6 +1,15 @@
 import 'client-only'
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
 
+/** A stalled upload ends in an error the user can retry. */
+export const STORAGE_TIMEOUT_MS = 120_000
+
+function fetchWithTimeout(input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
+  const timeout = AbortSignal.timeout(STORAGE_TIMEOUT_MS)
+  const signal = !init?.signal ? timeout : typeof AbortSignal.any === 'function' ? AbortSignal.any([init.signal, timeout]) : init.signal
+  return fetch(input, { ...init, signal })
+}
+
 let client: SupabaseClient | null = null
 
 /** The browser's Supabase client. It holds the publishable key only; it never signs in. */
@@ -12,6 +21,7 @@ export function getBrowserSupabase(): SupabaseClient {
   if (!url) throw new Error('NEXT_PUBLIC_SUPABASE_URL is not set')
   if (!key) throw new Error('NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY is not set')
   client = createClient(url, key, {
+    global: { fetch: fetchWithTimeout },
     auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
   })
   return client

@@ -1,7 +1,7 @@
 import 'client-only'
 import type { UploadTarget } from '@/lib/server/photo-storage'
 import { getBrowserSupabase } from '@/lib/supabase-browser'
-import { contentTypeFor } from './plan'
+import { contentTypeFor, withType } from './plan'
 import type { PreparedPhoto } from './prepare'
 
 const BUCKET = 'quote-photos'
@@ -10,7 +10,7 @@ async function put(path: string, token: string, body: Blob, contentType: string)
   // The server signs these URLs with upsert on, so a retry may overwrite a half-finished upload.
   const { error } = await getBrowserSupabase()
     .storage.from(BUCKET)
-    .uploadToSignedUrl(path, token, body, { contentType, upsert: true })
+    .uploadToSignedUrl(path, token, withType(body, contentType), { contentType, upsert: true })
   if (error) throw new Error(error.message)
 }
 

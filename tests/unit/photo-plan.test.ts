@@ -5,8 +5,9 @@ import {
   fallbackFor,
   fitWithin,
   sessionErrorFor,
+  withType,
 } from '@/lib/photos/plan'
-import { createLimiter, singleFlight } from '@/lib/photos/queue'
+import { createLimiter, singleFlight, withTimeout } from '@/lib/photos/queue'
 
 test('fitWithin never upscales and keeps ratio', () => {
   expect(fitWithin(4032, 3024, 2000)).toEqual({ width: 2000, height: 1500 })
@@ -93,4 +94,29 @@ test('singleFlight shares one promise and resets after a rejection', async () =>
   fail = false
   await expect(get()).resolves.toBe(2)
   expect(calls).toBe(2)
+})
+
+test('withType relabels a blob with no type', () => {
+  const blob = new Blob(['abc'], { type: '' })
+  const out = withType(blob, contentTypeFor('heic'))
+  expect(out.type).toBe('image/heic')
+  expect(out.size).toBe(blob.size)
+  const same = new Blob(['abc'], { type: 'image/jpeg' })
+  expect(withType(same, 'image/jpeg')).toBe(same)
+})
+
+describe('withTimeout', () => {
+  afterEach(() => vi.useRealTimers())
+  test('rejects when the promise never settles', async () => {
+    vi.useFakeTimers()
+    const p = withTimeout(new Promise<never>(() => {}), 1000)
+    const check = expect(p).rejects.toThrow('timed out')
+    await vi.advanceTimersByTimeAsync(1000)
+    await check
+  })
+  test('passes through a result and clears the timer', async () => {
+    vi.useFakeTimers()
+    await expect(withTimeout(Promise.resolve(7), 1000)).resolves.toBe(7)
+    expect(vi.getTimerCount()).toBe(0)
+  })
 })

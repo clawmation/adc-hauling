@@ -5,7 +5,7 @@ import type { Locale } from '@/i18n/locales'
 import type { PhotoExt } from '@/lib/photos/types'
 import { MAX_PHOTOS, sessionErrorFor, type SessionError } from '@/lib/photos/plan'
 import { preparePhoto, type PreparedPhoto } from '@/lib/photos/prepare'
-import { createLimiter, singleFlight } from '@/lib/photos/queue'
+import { createLimiter, singleFlight, withTimeout } from '@/lib/photos/queue'
 import { uploadPrepared } from '@/lib/photos/upload'
 import type { UploadTarget } from '@/lib/server/photo-storage'
 import type { PhotoManifestEntry } from '@/lib/validation/quote'
@@ -28,6 +28,9 @@ type Record = {
   target: UploadTarget | null
 }
 
+const POST_TIMEOUT_MS = 30_000
+const TURNSTILE_TIMEOUT_MS = 60_000
+
 class SessionFailure extends Error {}
 
 async function post(body: unknown): Promise<{ status: number; json: unknown }> {
@@ -35,6 +38,7 @@ async function post(body: unknown): Promise<{ status: number; json: unknown }> {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify(body),
+    signal: AbortSignal.timeout(POST_TIMEOUT_MS),
   })
   const json: unknown = await res.json().catch(() => null)
   return { status: res.status, json }
@@ -52,6 +56,9 @@ export function usePhotoUploads(o: {
   const records = useRef(new Map<string, Record>())
   const limit = useRef(createLimiter(3))
   const session = useRef<Session | null>(null)
+  const inFlight = useRef(new Set<string>())
+  // Set when a session start or a `more` call fails; photos then fail fast until an explicit retry.
+  const latched = useRef(false)
   const optionsRef = useRef(o)
   useEffect(() => {
     optionsRef.current = o
@@ -67,21 +74,24 @@ export function usePhotoUploads(o: {
   const makeStart = () =>
     singleFlight(async (): Promise<Session> => {
       if (session.current) return session.current
-      setSessionError(null)
       const { form, locale, getTurnstileToken } = optionsRef.current
-      // A Turnstile token works once, so every attempt asks for a fresh one.
-      const turnstileToken = await getTurnstileToken()
-      const { status, json } = await post({ action: 'start', form, locale, turnstileToken, website: '', photos: [] })
-      if (status !== 200) {
-        const e = sessionErrorFor(status)
-        if (e) setSessionError(e)
-        throw new SessionFailure(`start failed: ${status}`)
+      try {
+        // A Turnstile token works once, so every attempt asks for a fresh one.
+        const turnstileToken = await withTimeout(getTurnstileToken(), TURNSTILE_TIMEOUT_MS)
+        const { status, json } = await post({ action: 'start', form, locale, turnstileToken, website: '', photos: [] })
+        if (status !== 200) {
+          const e = sessionErrorFor(status)
+          if (e) setSessionError(e)
+          throw new SessionFailure(`start failed: ${status}`)
+        }
+        const { quoteId, submitToken } = json as Session
+        session.current = { quoteId, submitToken }
+        return session.current
+      } catch (e) {
+        latched.current = true
+        throw e
       }
-      const { quoteId, submitToken } = json as Session
-      session.current = { quoteId, submitToken }
-      return session.current
     })
-
   const ensureSession = useCallback((): Promise<Session> => {
     if (session.current) return Promise.resolve(session.current)
     startSession.current ??= makeStart()
@@ -98,7 +108,10 @@ export function usePhotoUploads(o: {
       })
       if (status !== 200) {
         const e = sessionErrorFor(status)
-        if (e) setSessionError(e)
+        if (e) {
+          setSessionError(e)
+          latched.current = true
+        }
         throw new SessionFailure(`more failed: ${status}`)
       }
       const uploads = (json as { uploads: UploadTarget[] }).uploads
@@ -128,6 +141,7 @@ export function usePhotoUploads(o: {
         if (prepared.kind === 'rejected') return
         update(id, { status: 'uploading', error: null })
         if (!rec.target) {
+          if (latched.current) throw new SessionFailure('session failed earlier')
           const s = await ensureSession()
           if (gone()) return
           rec.target = await reserveSlot(s, prepared.kind === 'resized' ? 'jpg' : prepared.ext, prepared.kind === 'resized')
@@ -145,7 +159,14 @@ export function usePhotoUploads(o: {
     [ensureSession, reserveSlot, update],
   )
 
-  const run = useCallback((id: string) => void limit.current(() => process(id)), [process])
+  const run = useCallback(
+    (id: string) => {
+      if (inFlight.current.has(id)) return
+      inFlight.current.add(id)
+      void limit.current(() => process(id)).finally(() => inFlight.current.delete(id))
+    },
+    [process],
+  )
 
   const add = useCallback(
     (files: FileList | File[]): number => {
@@ -180,14 +201,30 @@ export function usePhotoUploads(o: {
 
   const retry = useCallback(
     (id: string) => {
-      if (itemsRef.current.find((p) => p.id === id)?.status === 'failed') run(id)
+      if (itemsRef.current.find((p) => p.id === id)?.status !== 'failed') return
+      latched.current = false
+      setSessionError(null)
+      // Marked before it queues, so a second tap sees a photo that is already running.
+      update(id, { status: 'uploading', error: null })
+      run(id)
     },
-    [run],
+    [run, update],
   )
+
+  const retryAll = useCallback(() => {
+    latched.current = false
+    setSessionError(null)
+    for (const p of itemsRef.current) {
+      if (p.status === 'failed') {
+        update(p.id, { status: 'uploading', error: null })
+        run(p.id)
+      }
+    }
+  }, [run, update])
 
   const markMissing = useCallback((ns: number[]) => {
     itemsRef.current = itemsRef.current.map((p) =>
-      p.n !== null && ns.includes(p.n) ? { ...p, status: 'failed', error: 'upload' } : p,
+      p.status === 'done' && p.n !== null && ns.includes(p.n) ? { ...p, status: 'failed', error: 'upload' } : p,
     )
     setPhotos(itemsRef.current)
   }, [])
@@ -216,5 +253,5 @@ export function usePhotoUploads(o: {
 
   const pending = photos.filter((p) => p.status === 'preparing' || p.status === 'uploading').length
 
-  return { photos, add, remove, retry, pending, ensureSession, manifest, markMissing, sessionError }
+  return { photos, add, remove, retry, pending, ensureSession, manifest, markMissing, sessionError, retryAll }
 }

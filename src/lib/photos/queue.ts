@@ -26,3 +26,12 @@ export function singleFlight<T>(fn: () => Promise<T>): () => Promise<T> {
     return inflight
   }
 }
+
+/** Rejects if `promise` has not settled within `ms`. The timer is cleared once it settles. */
+export function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
+  let timer: ReturnType<typeof setTimeout>
+  const timeout = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => reject(new Error(`timed out after ${ms} ms`)), ms)
+  })
+  return Promise.race([promise, timeout]).finally(() => clearTimeout(timer))
+}

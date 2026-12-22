@@ -69,3 +69,12 @@ export function sessionErrorFor(status: number): SessionError | null {
   if (status === 401 || status === 410) return 'expired'
   return null
 }
+
+/**
+ * storage-js ignores `contentType` for a Blob or File body: it wraps the body in FormData and the
+ * part keeps the blob's own type (the browser sends application/octet-stream when that is empty,
+ * and the bucket refuses it). So the body itself must carry the right type.
+ */
+export function withType<T extends Blob>(body: T, contentType: string): Blob {
+  return body.type === contentType ? body : body.slice(0, body.size, contentType)
+}
