@@ -69,11 +69,10 @@ Keep both in your password manager.
 | `SUPABASE_SECRET_KEY` | Supabase, Settings, API Keys, the secret key. |
 | `CRON_SECRET` | From step 4. |
 | `IP_HASH_SALT` | From step 4. |
-| `NEXT_PUBLIC_SITE_URL` | The live address, for example `https://your-domain.com`, with no trailing slash. |
 
-Leave `EMAIL_TRANSPORT` out while email is off. Leave `SUPABASE_ACCESS_TOKEN` and `SUPABASE_TEST_PROJECT` out for good: only a developer's computer uses them.
+Leave `NEXT_PUBLIC_SITE_URL` out: the site uses the address Vercel gives it, which is your domain once you add it (step 6). Set it only to force a different address. Leave `EMAIL_TRANSPORT` out while email is off. Leave `SUPABASE_ACCESS_TOKEN` and `SUPABASE_TEST_PROJECT` out for good: only a developer's computer uses them.
 
-**A production build checks these variables.** It stops with "Launch check failed" when any variable in the table is missing or empty, when `NEXT_PUBLIC_SITE_URL` is not an `https://` address or points at `localhost`, or when `EMAIL_TRANSPORT` is set to anything but `resend`. While email is off, the build log says so. The message names each variable and what is wrong with it, never its value. Fix the variable, then redeploy.
+**A production build checks these variables.** It stops with "Launch check failed" when any variable in the table is missing or empty, when `NEXT_PUBLIC_SITE_URL` is set but is not an `https://` address or points at `localhost`, or when `EMAIL_TRANSPORT` is set to anything but `resend`. While email is off, the build log says so. The message names each variable and what is wrong with it, never its value. Fix the variable, then redeploy.
 
 5. Check that system variables are on. In Settings, Environment Variables, make sure **Enable access to System Environment Variables** is ticked. The site reads `VERCEL_ENV` (Vercel sets it to `production` or `preview`), which is available at build and at run time once this is on. Both the launch check and the email setting use it.
 6. Variable changes apply only to new deployments. After changing any variable, redeploy (Deployments, the menu next to the latest one, Redeploy). The first real deploy comes in step 7, when the filled-in `site.ts` reaches the main branch.
@@ -94,6 +93,7 @@ A build with all of those variables missing was checked and completes. You do no
 1. In the project, open Settings, then Domains, and add your domain.
 2. Vercel shows the DNS records to create. Add them at your DNS provider. If your provider offers it, add the address with and without `www`.
 3. Wait until Vercel shows the domain as valid. The security certificate is created automatically.
+4. If the site was already published, redeploy once, so it starts using the new address in search results and shared links.
 
 ## 7. Fill in the business details, then deploy
 
@@ -114,7 +114,7 @@ A build with all of those variables missing was checked and completes. You do no
 1. On a phone, open the live site and send a real quote request with two photos.
 2. In Supabase, open Table Editor, then `quote_requests`. The new row should show status `new` and the details you typed. Its two photos should be in Storage, under `quote-photos/quotes/<id>/`.
 3. Open `https://your-domain.com/_vercel/insights/script.js` (with your domain). It should show a page of JavaScript code, not a 404 page. A 404 means Web Analytics is off: turn it on (step 5, item 3), then redeploy.
-4. Open the home page on a computer, view the page source (right-click, View Page Source), and search for `canonical`. The address on that line must be your real domain, `https://your-domain.com`, not `localhost` or a `vercel.app` address. If it is not, correct `NEXT_PUBLIC_SITE_URL` (step 5), then redeploy.
+4. Open the home page on a computer, view the page source (right-click, View Page Source), and search for `canonical`. The address on that line must be your real domain, `https://your-domain.com`, not `localhost` or a `vercel.app` address. If it is not, check that the domain is added (step 6) and that system variables are on (step 5, item 5), then redeploy. If it shows the wrong one of your domains, set `NEXT_PUBLIC_SITE_URL` to the right one (step 5) and redeploy.
 5. You can leave the test row. It is deleted with the others after 12 months. If you delete it by hand, delete only that one request, and delete its photo folder first, then the row, as in "When a customer asks us to delete their data".
 
 ## Turn on email later

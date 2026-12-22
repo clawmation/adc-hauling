@@ -63,8 +63,11 @@ test('each required setting that is missing or blank is named', () => {
   }
 })
 
-test('the site URL must be the live https address', () => {
-  expect(check({ NEXT_PUBLIC_SITE_URL: undefined })).toEqual(['NEXT_PUBLIC_SITE_URL: missing or empty'])
+test('the site URL may be left to Vercel, but one set by hand must be the live https address', () => {
+  expect(check({ NEXT_PUBLIC_SITE_URL: undefined, VERCEL_PROJECT_PRODUCTION_URL: 'adc-hauling.vercel.app' })).toEqual([])
+  expect(check({ NEXT_PUBLIC_SITE_URL: undefined })).toEqual([
+    'NEXT_PUBLIC_SITE_URL: missing or empty, and Vercel gave no address to use instead',
+  ])
   expect(check({ NEXT_PUBLIC_SITE_URL: 'http://adchauling.com' })).toEqual(['NEXT_PUBLIC_SITE_URL: not an https:// address'])
   expect(check({ NEXT_PUBLIC_SITE_URL: 'adchauling.com' })).toEqual(['NEXT_PUBLIC_SITE_URL: not an https:// address'])
   for (const local of ['https://localhost:3100', 'https://127.0.0.1', 'https://[::1]:3000'])

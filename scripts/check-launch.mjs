@@ -48,10 +48,13 @@ export function findSettingProblems(env) {
 
   for (const name of REQUIRED) if (!value(name)) problems.push(`${name}: missing or empty`)
 
+  // Optional: without it the site uses the production domain Vercel reports (src/lib/site-url.ts).
   const siteUrl = value('NEXT_PUBLIC_SITE_URL')
   const url = URL.canParse(siteUrl) ? new URL(siteUrl) : null
-  if (!siteUrl) problems.push('NEXT_PUBLIC_SITE_URL: missing or empty')
-  else if (url?.protocol !== 'https:') problems.push('NEXT_PUBLIC_SITE_URL: not an https:// address')
+  if (!siteUrl) {
+    if (!value('VERCEL_PROJECT_PRODUCTION_URL'))
+      problems.push('NEXT_PUBLIC_SITE_URL: missing or empty, and Vercel gave no address to use instead')
+  } else if (url?.protocol !== 'https:') problems.push('NEXT_PUBLIC_SITE_URL: not an https:// address')
   else if (LOCAL_HOSTS.has(url.hostname)) problems.push('NEXT_PUBLIC_SITE_URL: points at this computer (localhost), not the live domain')
 
   // Compared untrimmed, as the site itself reads it.
