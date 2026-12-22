@@ -1,10 +1,12 @@
 'use client'
 
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { attemptTimer } from '@/lib/attempt-timer'
 
 const SCRIPT_SRC = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit'
-// Under the photo hook's 60 s, so a widget that never answers is given up here first, and the
-// next getToken resets it and asks again instead of waiting on the stuck one.
+// How long one getToken may take, from the call (loading the script included) to the token, not
+// counting the time a person spends on an interactive challenge. A widget that never answers is
+// given up here, and the next getToken resets it and asks again instead of waiting on it.
 const TOKEN_TIMEOUT_MS = 50_000
 
 type RenderOptions = {
@@ -19,6 +21,8 @@ type RenderOptions = {
   'error-callback': (code: string) => boolean
   'expired-callback': () => void
   'timeout-callback': () => void
+  'before-interactive-callback': () => void
+  'after-interactive-callback': () => void
 }
 
 type TurnstileApi = {
@@ -58,28 +62,41 @@ function loadTurnstile(): Promise<TurnstileApi> {
  * Cloudflare Turnstile, rendered explicitly and invisible unless Cloudflare needs the visitor to
  * do something. `onReady` gets `getToken`: each call resets the widget and runs it again, because
  * a token works once. Calls made while one is running share its token.
+ * When Cloudflare asks the visitor to tick the box, the page scrolls to it and `hint` shows above
+ * it, and the time limit waits until the visitor is done.
  */
 export function Turnstile({
   siteKey,
+  hint,
   onReady,
 }: {
   siteKey: string
+  hint: string
   onReady: (getToken: () => Promise<string>) => void
 }) {
   const ref = useRef<HTMLDivElement>(null)
+  const boxRef = useRef<HTMLDivElement>(null)
+  const [challenged, setChallenged] = useState(false)
+
+  // The box sits at the end of the form, often far below the photos that asked for the token.
+  useEffect(() => {
+    if (challenged) boxRef.current?.scrollIntoView({ block: 'center' })
+  }, [challenged])
 
   useEffect(() => {
     const container = ref.current
     if (!container) return
     let disposed = false
     let widgetId: string | undefined
-    let waiting: { resolve: (t: string) => void; reject: (e: Error) => void; timer: number } | null = null
+    type Waiting = { resolve: (t: string) => void; reject: (e: Error) => void; timer: ReturnType<typeof attemptTimer> }
+    let waiting: Waiting | null = null
     let shared: Promise<string> | null = null
     const settle = (result: { token: string } | { error: Error }) => {
       const w = waiting
       waiting = null
+      setChallenged(false)
       if (!w) return
-      clearTimeout(w.timer)
+      w.timer.clear()
       if ('token' in result) w.resolve(result.token)
       else w.reject(result.error)
     }
@@ -106,6 +123,16 @@ export function Turnstile({
           },
           'expired-callback': () => settle({ error: new Error('turnstile token expired') }),
           'timeout-callback': () => settle({ error: new Error('turnstile challenge timed out') }),
+          // A person is answering: no time limit until they are done (Cloudflare's own
+          // timeout-callback still ends a challenge left alone), then a fresh one.
+          'before-interactive-callback': () => {
+            waiting?.timer.pause()
+            setChallenged(true)
+          },
+          'after-interactive-callback': () => {
+            setChallenged(false)
+            waiting?.timer.resume()
+          },
         })
         if (!widgetId) throw new Error('turnstile did not render')
         return { api, id: widgetId }
@@ -119,19 +146,26 @@ export function Turnstile({
     prepare().catch(() => {})
 
     const getToken = () => {
-      shared ??= prepare()
-        .then(
-          ({ api, id }) =>
-            new Promise<string>((resolve, reject) => {
-              const timer = window.setTimeout(() => settle({ error: new Error('turnstile timed out') }), TOKEN_TIMEOUT_MS)
-              waiting = { resolve, reject, timer }
-              api.reset(id)
-              api.execute(container)
-            }),
+      shared ??= new Promise<string>((resolve, reject) => {
+        const mine: Waiting = {
+          resolve,
+          reject,
+          timer: attemptTimer(TOKEN_TIMEOUT_MS, () => settle({ error: new Error('turnstile timed out') })),
+        }
+        waiting = mine
+        prepare().then(
+          ({ api, id }) => {
+            if (waiting !== mine) return
+            api.reset(id)
+            api.execute(container)
+          },
+          (e: unknown) => {
+            if (waiting === mine) settle({ error: e instanceof Error ? e : new Error('turnstile did not load') })
+          },
         )
-        .finally(() => {
-          shared = null
-        })
+      }).finally(() => {
+        shared = null
+      })
       return shared
     }
     onReady(getToken)
@@ -143,5 +177,12 @@ export function Turnstile({
     }
   }, [siteKey, onReady])
 
-  return <div ref={ref} className="turnstile" />
+  return (
+    <div ref={boxRef} className="turnstile-box">
+      <p className="turnstile-hint" role="status">
+        {challenged ? hint : null}
+      </p>
+      <div ref={ref} className="turnstile" />
+    </div>
+  )
 }

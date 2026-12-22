@@ -5,7 +5,7 @@ import type { Locale } from '@/i18n/locales'
 import type { PhotoExt } from '@/lib/photos/types'
 import { MAX_PHOTOS, sessionErrorFor, type SessionError } from '@/lib/photos/plan'
 import { preparePhoto, type PreparedPhoto } from '@/lib/photos/prepare'
-import { createLimiter, singleFlight, withTimeout } from '@/lib/photos/queue'
+import { createLimiter, singleFlight } from '@/lib/photos/queue'
 import { uploadPrepared } from '@/lib/photos/upload'
 import type { UploadTarget } from '@/lib/server/photo-storage'
 import type { PhotoManifestEntry } from '@/lib/validation/quote'
@@ -29,7 +29,6 @@ type Record = {
 }
 
 const POST_TIMEOUT_MS = 30_000
-const TURNSTILE_TIMEOUT_MS = 60_000
 
 class SessionFailure extends Error {}
 
@@ -88,8 +87,9 @@ export function usePhotoUploads(o: {
       try {
         let turnstileToken: string
         try {
-          // A Turnstile token works once, so every attempt asks for a fresh one.
-          turnstileToken = await withTimeout(getTurnstileToken(), TURNSTILE_TIMEOUT_MS)
+          // A Turnstile token works once, so every attempt asks for a fresh one. The widget keeps
+          // its own time limit, which waits while a person answers a challenge.
+          turnstileToken = await getTurnstileToken()
         } catch (e) {
           if (current()) setSessionError('turnstile')
           throw e

@@ -47,7 +47,7 @@ The database tables are already created by the migrations in the project. There 
 
 1. In the Cloudflare dashboard, open the Turnstile page and select Add widget.
 2. Name it ADC Hauling. Under Hostname management, enter the site's domain.
-3. Create the widget.
+3. Leave Widget Mode on Managed, the default: most visitors never see a box, and the few Cloudflare is unsure about get one checkbox, which the site scrolls to and asks them to tick. Create the widget.
 4. Copy the site key and the secret key. The site key is `NEXT_PUBLIC_TURNSTILE_SITE_KEY`. The secret key is `TURNSTILE_SECRET_KEY`. Store the secret key in your password manager.
 
 ## 6. Healthchecks.io (tells you when a request could not be emailed)

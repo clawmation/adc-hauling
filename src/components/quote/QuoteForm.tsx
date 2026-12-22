@@ -374,7 +374,7 @@ export function QuoteForm({
         </div>
       </div>
       </fieldset>
-      <Turnstile siteKey={SITE_KEY} onReady={onTurnstileReady} />
+      <Turnstile siteKey={SITE_KEY} hint={d.turnstileHint} onReady={onTurnstileReady} />
     </form>
   )
 }
