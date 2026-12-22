@@ -9,6 +9,15 @@ for (const [path, lang, twin] of [
     await expect(page.locator('html')).toHaveAttribute('lang', lang)
     await expect(page.locator(`link[rel=alternate][hreflang=${lang === 'en' ? 'vi' : 'en'}]`)).toHaveCount(1)
     await expect(page.getByRole('link', { name: lang === 'en' ? 'Tiếng Việt' : 'English' })).toHaveAttribute('href', twin)
+    // the next/font face is the one that renders, not the system fallback
+    const font = await page.evaluate(async () => {
+      await document.fonts.ready
+      const family = getComputedStyle(document.body).fontFamily
+      const first = family.split(',')[0].trim()
+      return { family, loaded: document.fonts.check(`16px ${first}`) && [...document.fonts].some((f) => f.status === 'loaded' && family.includes(f.family.replace(/"/g, ''))) }
+    })
+    expect(font.family).toContain('Inter Tight')
+    expect(font.loaded).toBe(true)
   })
 }
 test('unknown urls are 404 in both languages', async ({ request, page }) => {

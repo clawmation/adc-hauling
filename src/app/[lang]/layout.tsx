@@ -11,6 +11,7 @@ const sans = Inter_Tight({
   weight: ['200', '400', '500'],
   variable: '--sans',
   display: 'swap',
+  fallback: ['system-ui', '-apple-system', 'Segoe UI', 'sans-serif'],
 })
 
 export const dynamicParams = false

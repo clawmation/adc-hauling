@@ -4,7 +4,7 @@
   --navy:#04214e; --sea:#06306a; --deep:#03183a;
   --blue:#0568c8; --blue-hover:#04529f; --blue-press:#03417f; --sky:#0395fb; --sky-light:#5cb8ff;
   --panel:#eaf3fb; --line:#d6e5f3; --line-strong:#b9d0e6; --field-line:#7a8ca0; --error:#d92736;
-  --sans:"Inter Tight",system-ui,-apple-system,"Segoe UI",sans-serif;
+  /* --sans comes from next/font on <html> (see the [lang] layout), with the system fallbacks listed there */
   --s1:4px; --s2:8px; --s3:12px; --s4:16px; --s5:24px; --s6:32px; --s7:40px; --s8:64px; --s9:96px;
   --r-btn:2px; --r-field:6px; --r-card:8px;
   /* type scale: one size per job, nothing in between */
