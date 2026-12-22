@@ -77,8 +77,8 @@ Keep both in your password manager.
 ## 8. Vercel
 
 1. Create an account at vercel.com and upgrade to the **Pro** plan. The Hobby plan runs scheduled jobs at most once a day, and this site needs one every 5 minutes to retry unsent requests.
-2. Add New Project, and import the code repository.
-3. Do not deploy yet. First fill in `src/config/site.ts` (step 10), because the first production build checks it.
+2. Select Add New, then Project, and import the code repository. On the screen that follows, leave the Environment Variables section empty, and select Deploy. That screen has no way to import without deploying, and a new project's first deploy is always a production deploy. This first deploy is expected to fail with "Launch check failed", because nothing is set up yet. That is fine: it only creates the project. You add the variables in item 4, where each one can be limited to Production.
+3. Turn on Web Analytics: in the project, open Analytics and select Enable. It takes effect from the next deploy.
 4. Open the project's Settings, then Environment Variables. Add each variable below. When you add one, choose which environments it applies to.
 
 **Production only** (untick Preview and Development). These must not exist on previews, so a preview deployment cannot write to your database or send email:
@@ -104,7 +104,7 @@ Leave `SUPABASE_ACCESS_TOKEN` and `SUPABASE_TEST_PROJECT` out of Vercel. Only a 
 **A production build checks these variables.** It stops with "Launch check failed" when any variable in the table is missing or empty, when `NEXT_PUBLIC_SITE_URL` is not an `https://` address or points at `localhost`, when `EMAIL_TRANSPORT` is not `resend`, when either Turnstile key is one of Cloudflare's test keys, or when `EMAIL_FROM` or `OWNER_EMAIL` uses `example.com`. The message names each variable and what is wrong with it, never its value. Fix the variable, then redeploy.
 
 5. Check that system variables are on. In Settings, Environment Variables, make sure **Enable access to System Environment Variables** is ticked. The site reads `VERCEL_ENV` (Vercel sets it to `production` or `preview`), which is available at build and at run time once this is on. Both the launch check and the email safety rule use it.
-6. Variable changes apply only to new deployments. After changing any variable, redeploy.
+6. Variable changes apply only to new deployments. After changing any variable, redeploy (Deployments, the menu next to the latest one, Redeploy). The first real deploy comes in step 10, when the filled-in `site.ts` reaches the main branch.
 
 What Vercel does with scheduled jobs: the two jobs in `vercel.json` (retry unsent requests every 5 minutes, clean up uploads every hour) run **only on the production deployment**. They do not run on previews. Vercel sends `CRON_SECRET` with each call, and the site rejects any call without it.
 
@@ -142,8 +142,10 @@ A build with all of those variables missing was checked and completes. You do no
 1. On a phone, open the live site and send a real quote request with two photos and your own email address.
 2. Check that two emails arrive. The first goes to `OWNER_EMAIL`, with the photos. The second goes to the address you gave on the form.
 3. In Supabase, open Table Editor, then `quote_requests`. The new row should show status `notified`, which means the emails went out. Right after sending it may show `new` for a moment.
-4. In Healthchecks.io, check that the check shows as up.
-5. You can leave the test row. It is deleted with the others after 12 months. If you delete it by hand, delete only that one request, and delete its photo folder first, then the row, as in "When a customer asks us to delete their data".
+4. In Healthchecks.io, check that the check shows as up. The site pings it every 5 minutes, so give it 10 minutes after the first deploy.
+5. Open `https://your-domain.com/_vercel/insights/script.js` (with your domain). It should show a page of JavaScript code, not a 404 page. A 404 means Web Analytics is off: turn it on (step 8, item 3), then redeploy.
+6. Open the home page on a computer, view the page source (right-click, View Page Source), and search for `canonical`. The address on that line must be your real domain, `https://your-domain.com`, not `localhost` or a `vercel.app` address. If it is not, correct `NEXT_PUBLIC_SITE_URL` (step 8), then redeploy.
+7. You can leave the test row. It is deleted with the others after 12 months. If you delete it by hand, delete only that one request, and delete its photo folder first, then the row, as in "When a customer asks us to delete their data".
 
 ## When a failure alert arrives
 
