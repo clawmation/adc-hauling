@@ -5,5 +5,25 @@
   "home": {
     "title": "Dọn rác và chở đồ cũ",
     "description": "ADC Hauling chở đi đồ nội thất, rác xây dựng và đồ cũ trong nhà. Quý khách gửi ảnh để nhận báo giá."
+  },
+  "header": {
+    "skip": "Chuyển đến nội dung",
+    "mainNav": "Chính",
+    "business": "Doanh nghiệp",
+    "residential": "Nhà ở",
+    "contact": "Liên hệ",
+    "getQuote": "Nhận báo giá",
+    "langName": "English"
+  },
+  "footer": {
+    "privacy": "Quyền riêng tư",
+    "googleProfile": "Hồ sơ Google",
+    "rights": "ADC Hauling"
+  },
+  "notFound": {
+    "title": "Không tìm thấy trang",
+    "body": "Chúng tôi không tìm thấy trang này. Trang có thể đã đổi chỗ, hoặc địa chỉ bị gõ sai.",
+    "home": "Về trang chủ",
+    "quote": "Nhận báo giá"
   }
 }
