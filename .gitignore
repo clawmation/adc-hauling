@@ -1,3 +1,28 @@
 .DS_Store
 .gstack/
 .superpowers/
+
+# dependencies
+/node_modules
+
+# next.js
+/.next/
+/out/
+
+# env files
+.env*.local
+
+# misc
+*.pem
+npm-debug.log*
+*.tsbuildinfo
+next-env.d.ts
+.vercel
+
+# project
+.outbox/
+.lint/
+test-results/
+playwright-report/
+tests/fixtures/.generated/
+supabase/.temp/
