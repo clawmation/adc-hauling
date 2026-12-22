@@ -130,6 +130,34 @@
     "network": "Yêu cầu chưa gửi được. Quý khách kiểm tra kết nối mạng rồi thử lại, hoặc gọi cho chúng tôi số {phone}.",
     "call": "Muốn nói chuyện trực tiếp? Gọi"
   },
+  "businessForm": {
+    "company": "Tên công ty",
+    "name": "Người liên lạc",
+    "phone": "Số điện thoại",
+    "email": "Email",
+    "siteCount": "Số địa điểm",
+    "sites": "Địa chỉ hoặc mã ZIP của các địa điểm",
+    "frequency": "Tần suất",
+    "choose": "Chọn một mục",
+    "frequencies": {
+      "one_time": "Một lần",
+      "weekly": "Hằng tuần",
+      "every_two_weeks": "Hai tuần một lần",
+      "monthly": "Hằng tháng",
+      "as_needed": "Khi chúng tôi gọi"
+    },
+    "material": "Loại vật liệu",
+    "notes": "Ghi chú",
+    "optional": "(không bắt buộc)",
+    "privacy": "Chúng tôi chỉ dùng thông tin này để trả lời yêu cầu của quý khách. Xem",
+    "privacyLink": "chính sách bảo mật",
+    "send": "Gửi yêu cầu",
+    "sending": "Đang gửi…",
+    "waiting": "Còn {count} hình đang tải lên. Tải xong là quý khách gửi được.",
+    "expired": "Yêu cầu này đã quá thời gian chờ. Quý khách vui lòng thêm lại hình rồi gửi, hoặc gọi cho chúng tôi số {phone}.",
+    "blocked": "Hiện chưa gửi được yêu cầu qua trang web. Quý khách vui lòng thử lại sau, hoặc gọi cho chúng tôi số {phone}.",
+    "network": "Yêu cầu chưa gửi được. Quý khách kiểm tra kết nối mạng rồi thử lại, hoặc gọi cho chúng tôi số {phone}."
+  },
   "formErrors": {
     "required": "Quý khách vui lòng điền mục này.",
     "zip": "Vui lòng nhập mã ZIP gồm 5 chữ số.",

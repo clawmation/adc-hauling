@@ -13,8 +13,8 @@ export default defineConfig({
     timeout: 240_000,
   },
   projects: [
-    // The quote tests make real requests in the production project, so they run once, on the phone.
-    { name: 'desktop', use: { browserName: 'chromium', viewport: { width: 1440, height: 900 } }, testIgnore: /quote\.spec\.ts/ },
+    // The quote and business tests make real requests in the production project, so they run once, on the phone.
+    { name: 'desktop', use: { browserName: 'chromium', viewport: { width: 1440, height: 900 } }, testIgnore: /(quote|business)\.spec\.ts/ },
     { name: 'phone', use: { ...devices['Pixel 7'] } },
   ],
 })

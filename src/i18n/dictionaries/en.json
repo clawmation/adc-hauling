@@ -130,6 +130,34 @@
     "network": "Your request didn’t go through. Check your connection and try again, or call us at {phone}.",
     "call": "Rather talk it through? Call"
   },
+  "businessForm": {
+    "company": "Company",
+    "name": "Contact name",
+    "phone": "Phone",
+    "email": "Email",
+    "siteCount": "Number of sites",
+    "sites": "Site addresses or ZIP codes",
+    "frequency": "How often",
+    "choose": "Choose one",
+    "frequencies": {
+      "one_time": "One time",
+      "weekly": "Weekly",
+      "every_two_weeks": "Every two weeks",
+      "monthly": "Monthly",
+      "as_needed": "When we call"
+    },
+    "material": "What kind of material",
+    "notes": "Notes",
+    "optional": "(optional)",
+    "privacy": "We use your details only to reply to this request. See our",
+    "privacyLink": "privacy notice",
+    "send": "Send request",
+    "sending": "Sending…",
+    "waiting": "Still uploading {count} of your photos. You can send once they’re done.",
+    "expired": "We couldn’t keep this request open. Add your photos again and send, or call us at {phone}.",
+    "blocked": "We couldn’t take this request online. Try again later, or call us at {phone}.",
+    "network": "Your request didn’t go through. Check your connection and try again, or call us at {phone}."
+  },
   "formErrors": {
     "required": "Please fill this in.",
     "zip": "Enter a 5-digit ZIP code.",
