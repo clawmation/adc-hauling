@@ -5,9 +5,11 @@
   "type": "module",
   "scripts": {
     "dev": "next dev",
+    "prebuild": "node scripts/check-launch.mjs",
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
+    "typecheck": "next typegen && tsc --noEmit",
     "test": "vitest run --project unit",
     "test:int": "node scripts/with-local-env.mjs vitest run --project integration",
     "test:e2e": "node scripts/with-local-env.mjs playwright test",
