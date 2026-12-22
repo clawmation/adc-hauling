@@ -237,20 +237,22 @@ export function QuoteForm({
       </ol>
       <div role="alert">{shownAlert && <p className="form-alert">{withPhone(d[shownAlert], phone)}</p>}</div>
 
-      <div className="step" id="step1" hidden={step !== 1}>
-        <h2 id="step1-heading" tabIndex={-1}>{d.jobHeading}</h2>
-        <fieldset className="field">
-          <legend>{d.kind}</legend>
-          <div className="choice">
-            <label>
-              <input type="radio" id="kind-home" name="kind" value="home" checked={values.kind === 'home'} onChange={() => set('kind', 'home')} />
-              {d.kindHome}
-            </label>
-            <label>
-              <input type="radio" name="kind" value="business" checked={values.kind === 'business'} onChange={() => set('kind', 'business')} />
-              {d.kindBusiness}
-            </label>
-          </div>
+      {/* Nothing can change while the request is sending; any answer but success unlocks it. */}
+      <fieldset className="steps-lock" disabled={submitting}>
+        <div className="step" id="step1" hidden={step !== 1}>
+          <h2 id="step1-heading" tabIndex={-1}>{d.jobHeading}</h2>
+          <fieldset className="field">
+            <legend>{d.kind}</legend>
+            <div className="choice">
+              <label>
+                <input type="radio" id="kind-home" name="kind" value="home" checked={values.kind === 'home'} onChange={() => set('kind', 'home')} />
+                {d.kindHome}
+              </label>
+              <label>
+                <input type="radio" name="kind" value="business" checked={values.kind === 'business'} onChange={() => set('kind', 'business')} />
+                {d.kindBusiness}
+              </label>
+            </div>
         </fieldset>
         <PhotoPicker
           photos={photos}
@@ -349,7 +351,9 @@ export function QuoteForm({
           {d.privacy} <a href={localePath(locale, '/privacy')}>{d.privacyLink}</a>.
         </p>
         <div role="status">
-          {pending > 0 ? (
+          {submitting ? (
+            <p className="fine">{d.sending}</p>
+          ) : pending > 0 ? (
             <p className="fine">{d.waiting.replace('{count}', String(pending))}</p>
           ) : failed > 0 ? (
             <div className="photo-trouble">
@@ -369,6 +373,7 @@ export function QuoteForm({
           </button>
         </div>
       </div>
+      </fieldset>
       <Turnstile siteKey={SITE_KEY} onReady={onTurnstileReady} />
     </form>
   )

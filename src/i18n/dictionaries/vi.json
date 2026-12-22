@@ -123,6 +123,7 @@
     "privacyLink": "chính sách bảo mật",
     "back": "Quay lại",
     "send": "Gửi yêu cầu",
+    "sending": "Đang gửi…",
     "waiting": "Còn {count} hình đang tải lên. Tải xong là quý khách gửi được.",
     "expired": "Yêu cầu này đã quá thời gian chờ. Quý khách vui lòng thêm lại hình rồi gửi, hoặc gọi cho chúng tôi số {phone}.",
     "blocked": "Hiện chưa gửi được yêu cầu qua trang web. Quý khách vui lòng thử lại sau, hoặc gọi cho chúng tôi số {phone}.",

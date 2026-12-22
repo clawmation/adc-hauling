@@ -123,6 +123,7 @@
     "privacyLink": "privacy notice",
     "back": "Back",
     "send": "Send request",
+    "sending": "Sending…",
     "waiting": "Still uploading {count} of your photos. You can send once they’re done.",
     "expired": "We couldn’t keep this request open. Add your photos again and send, or call us at {phone}.",
     "blocked": "We couldn’t take this request online. Try again later, or call us at {phone}.",

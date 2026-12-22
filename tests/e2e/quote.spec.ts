@@ -216,11 +216,57 @@ test('expired request shows the re-add or call message', async ({ page }) => {
   const [before] = t.expired.split('{phone}')
   await expect(alert).toContainText(before.trim())
   await expect(alert.getByRole('link', { name: site.phone.display })).toHaveAttribute('href', `tel:${site.phone.tel}`)
-  // the photos are gone, so they are added again; the typed details stay
+  // the form is usable again; the photos are gone, so they are added again; the typed details stay
+  await expect(page.locator('#photos')).toBeEnabled()
+  await expect(page.locator('#name')).toBeEnabled()
   await expect(page.locator('.thumb-cell')).toHaveCount(0)
   await expect(page.getByLabel(t.description)).toHaveValue('Sofa góc, hai tấm nệm')
   await expect(page.locator('#name')).toHaveValue('Lan Nguyen')
   await expect(page.locator('#phone')).toHaveValue('+1 555 555 0100')
+})
+
+test('the form is locked while the request is sending', async ({ page }) => {
+  const t = en.quote
+  const ids = await open(page)
+  let release!: () => void
+  const held = new Promise<void>((resolve) => (release = resolve))
+  // held here, then handed on to the route that adds this test's IP, and on to the real server
+  await page.route('**/api/quotes/*/submit', async (route) => {
+    await held
+    await route.fallback()
+  })
+  await fillStep1(page, 'en', [small])
+  await page.getByRole('button', { name: t.continue }).click()
+  await page.getByLabel(t.name, { exact: true }).fill('Lan Nguyen')
+  await page.getByLabel(t.phone, { exact: true }).fill('(555) 555-0100')
+  await expect(page.getByRole('button', { name: t.send })).toBeEnabled({ timeout: 60_000 })
+  await page.getByRole('button', { name: t.send }).click()
+
+  await expect(page.locator('form').getByRole('status')).toHaveText(t.sending)
+  await expect(page.getByRole('button', { name: t.back })).toBeDisabled()
+  await expect(page.getByRole('button', { name: t.send })).toBeDisabled()
+  await expect(page.locator('#photos')).toBeDisabled()
+  await expect(page.locator('#name')).toBeDisabled()
+  await expect(page.getByRole('radio', { name: t.contactCall })).toBeDisabled()
+
+  release()
+  await expect(page).toHaveURL('/quote/sent')
+  expect(ids).toHaveLength(1)
+  await waitNotified(ids[0])
+})
+
+test('cleanup finds a request whose start the test never saw', async ({ request }) => {
+  // A start sent past the page's route, so its id is never tagged or tracked: like a start cut off
+  // mid-flight. Cleanup must still find it, by this run's test-IP hash, and delete it.
+  const res = await request.post('/api/quotes', {
+    headers: { 'x-forwarded-for': testIp(test.info().parallelIndex) },
+    data: { action: 'start', form: 'quote', locale: 'en', turnstileToken: 'XXXX.DUMMY.TOKEN.XXXX', website: '', photos: [] },
+  })
+  expect(res.status()).toBe(200)
+  const { quoteId } = (await res.json()) as { quoteId: string }
+  await cleanup()
+  const { count } = await db.from('quote_requests').select('id', { count: 'exact', head: true }).eq('id', quoteId)
+  expect(count).toBe(0)
 })
 
 /** Width and height from a JPEG's start-of-frame marker. */

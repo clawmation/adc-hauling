@@ -1,14 +1,14 @@
 // Playwright's side of the production-database rules (see tests/helpers/db.ts for vitest's).
 // The app under test is the real server, so the rows it makes carry a real-looking ip_hash. Each
 // test sends its own documentation-range IP, every request id is tagged with this run's marker
-// the moment the server returns it, and cleanup deletes exactly those rows, their files, their
-// rate-limit rows and their outbox mail.
+// the moment the server returns it, and cleanup deletes exactly those rows (and any untagged row
+// from this run's IPs), their files, their rate-limit rows and their outbox mail.
 import { randomBytes } from 'node:crypto'
 import { existsSync, readFileSync, readdirSync, rmSync } from 'node:fs'
 import { join } from 'node:path'
 import { expect, test, type Page } from '@playwright/test'
 import { hashIp } from '@/lib/server/crypto'
-import { deleteQuoteFolder } from '@/lib/server/photo-storage'
+import { deleteQuoteFolder, listUploaded } from '@/lib/server/photo-storage'
 import { createServiceClient } from '@/lib/server/supabase'
 import { assertEnvTestTarget } from '../helpers/target-guard'
 
@@ -96,35 +96,83 @@ export function outboxFor(id: string): Mail[] {
     .filter((m) => m.idempotencyKey.split('/')[1] === id)
 }
 
-/** Deletes what this worker made: tracked rows and folders, the used IPs' rate-limit rows, their outbox mail. */
+/**
+ * Deletes what this worker made, then checks it is gone: tracked rows and their folders, rows the
+ * server made from this run's IPs that were never tagged (a start cut off mid-flight), the used
+ * IPs' rate-limit rows and the tracked requests' outbox mail. Every delete runs before any check,
+ * and every problem is collected and thrown together at the end.
+ */
 export async function cleanup(): Promise<void> {
-  const ids = [...quoteIds]
-  for (const id of ids) await deleteQuoteFolder(db, id)
-  if (ids.length > 0) await db.from('quote_requests').delete().in('id', ids).throwOnError()
-
+  const problems: string[] = []
+  const step = async (what: string, fn: () => Promise<unknown>) => {
+    try {
+      await fn()
+    } catch (e) {
+      problems.push(`${what}: ${e instanceof Error ? e.message : String(e)}`)
+    }
+  }
   const salt = process.env.IP_HASH_SALT
   if (!salt) throw new Error('IP_HASH_SALT is not set')
+  // Only test traffic ever comes from these documentation-range addresses, so their hashes match no real row.
   const hashes = [...usedIps].map((ip) => hashIp(ip, salt))
-  if (hashes.length > 0) {
-    const { data: deleted } = await db.from('rate_limits').delete().in('ip_hash', hashes).select('ip_hash').throwOnError()
-    // Every start counted against one of these IPs; none left means the server read another address.
-    if (started > 0) expect(deleted.length, 'rate_limits rows for the test IPs').toBeGreaterThan(0)
-    const { count } = await db.from('rate_limits').select('ip_hash', { count: 'exact', head: true }).in('ip_hash', hashes).throwOnError()
-    expect(count).toBe(0)
-  }
 
-  if (existsSync(OUTBOX))
-    for (const f of readdirSync(OUTBOX))
-      if (ids.some((id) => f.includes(id))) {
-        const mail = JSON.parse(readFileSync(join(OUTBOX, f), 'utf8')) as Mail
-        if (ids.includes(mail.idempotencyKey.split('/')[1])) rmSync(join(OUTBOX, f))
-      }
+  // Deletes.
+  if (hashes.length > 0)
+    await step('find untagged requests from the test IPs', async () => {
+      const { data } = await db.from('quote_requests').select('id').in('ip_hash', hashes).throwOnError()
+      for (const row of data) quoteIds.add(row.id as string)
+    })
+  const ids = [...quoteIds]
+  for (const id of ids) await step(`delete folder of ${id}`, () => deleteQuoteFolder(db, id))
+  if (ids.length > 0)
+    await step('delete requests', async () => {
+      await db.from('quote_requests').delete().in('id', ids).throwOnError()
+    })
+  let limitRows = 0
+  if (hashes.length > 0)
+    await step('delete rate_limits rows', async () => {
+      const { data } = await db.from('rate_limits').delete().in('ip_hash', hashes).select('ip_hash').throwOnError()
+      limitRows = data.length
+    })
+  // An outbox file is named after its idempotency key, so its name holds the request id.
+  const outboxFiles = () => (existsSync(OUTBOX) ? readdirSync(OUTBOX).filter((f) => ids.some((id) => f.includes(id))) : [])
+  await step('delete outbox mail', async () => {
+    for (const f of outboxFiles()) rmSync(join(OUTBOX, f))
+  })
 
-  if (ids.length > 0) {
-    const { count } = await db.from('quote_requests').select('id', { count: 'exact', head: true }).in('id', ids).throwOnError()
-    expect(count, 'tracked requests left after cleanup').toBe(0)
-  }
+  // Checks.
+  if (ids.length > 0)
+    await step('requests left', async () => {
+      const { count } = await db.from('quote_requests').select('id', { count: 'exact', head: true }).in('id', ids).throwOnError()
+      if (count) throw new Error(`${count} tracked requests remain`)
+    })
+  if (hashes.length > 0)
+    await step('requests left from the test IPs', async () => {
+      const { count } = await db.from('quote_requests').select('id', { count: 'exact', head: true }).in('ip_hash', hashes).throwOnError()
+      if (count) throw new Error(`${count} requests from the test IPs remain`)
+    })
+  for (const id of ids)
+    await step(`folder of ${id}`, async () => {
+      // An upload still in flight can land after the first listing: delete it and list once more.
+      if ((await listUploaded(db, id)).size === 0) return
+      await deleteQuoteFolder(db, id)
+      const left = (await listUploaded(db, id)).size
+      if (left > 0) throw new Error(`${left} files remain`)
+    })
+  if (hashes.length > 0)
+    await step('rate_limits rows left', async () => {
+      // Every start counted against one of these IPs; none deleted means the server read another address.
+      if (started > 0 && limitRows === 0) throw new Error('no rate_limits row matched the test IPs')
+      const { count } = await db.from('rate_limits').select('ip_hash', { count: 'exact', head: true }).in('ip_hash', hashes).throwOnError()
+      if (count) throw new Error(`${count} rate_limits rows remain`)
+    })
+  await step('outbox mail left', async () => {
+    const left = outboxFiles().length
+    if (left > 0) throw new Error(`${left} outbox files remain`)
+  })
+
   quoteIds.clear()
   usedIps.clear()
   started = 0
+  if (problems.length > 0) throw new Error(`e2e cleanup:\n${problems.join('\n')}`)
 }
