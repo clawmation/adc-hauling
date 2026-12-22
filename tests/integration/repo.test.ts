@@ -9,10 +9,12 @@ import {
   thumbPath,
 } from '@/lib/server/photo-storage'
 import {
+  MAX_NOTIFY_ATTEMPTS,
   SlotLimitError,
   claimForNotify,
   deleteOldRateLimits,
   deleteQuotes,
+  failExhausted,
   getQuote,
   hitRateLimit,
   listDueForNotify,
@@ -63,6 +65,14 @@ const JPEG = Buffer.from(
 /** Test setup only: moves one of this run's rows back in time. */
 const backdate = (id: string, createdAt: Date) =>
   db.from('quote_requests').update({ created_at: createdAt.toISOString() }).eq('id', id).throwOnError()
+
+/** Test setup only: a `new` row of this run whose earlier sends died before recording a result. */
+async function submittedWithAttempts(attempts: number): Promise<string> {
+  const id = await newQuote()
+  await submitQuote(db, id, columns, [], later)
+  await db.from('quote_requests').update({ notify_attempts: attempts }).eq('id', id).throwOnError()
+  return id
+}
 
 test('rate limit allows 5 per hour then blocks', async () => {
   const ip = `${marker}:ip1`
@@ -142,6 +152,42 @@ test('recordNotifyFailure fails the row on the 5th attempt', async () => {
   expect(statuses).toEqual(['new', 'new', 'new', 'new', 'failed'])
   expect(await getQuote(db, id)).toMatchObject({ status: 'failed', notifyAttempts: 5, lastError: 'send failed 5' })
   expect(await claimForNotify(db, id)).toBeNull()
+})
+
+test('claimForNotify never takes a sixth attempt', async () => {
+  const exhausted = await submittedWithAttempts(MAX_NOTIFY_ATTEMPTS)
+  expect(await claimForNotify(db, exhausted)).toBeNull()
+  expect(await getQuote(db, exhausted)).toMatchObject({ status: 'new', notifyAttempts: 5 })
+
+  const lastTry = await submittedWithAttempts(MAX_NOTIFY_ATTEMPTS - 1)
+  expect(await claimForNotify(db, lastTry)).toMatchObject({ notifyAttempts: 5 })
+  expect(await claimForNotify(db, lastTry)).toBeNull()
+})
+
+test('failExhausted fails new rows that used every attempt, and only those', async () => {
+  const exhausted = await submittedWithAttempts(MAX_NOTIFY_ATTEMPTS)
+  const lastTry = await submittedWithAttempts(MAX_NOTIFY_ATTEMPTS - 1)
+  const open = await newQuote()
+  await db.from('quote_requests').update({ notify_attempts: MAX_NOTIFY_ATTEMPTS }).eq('id', open).throwOnError()
+
+  // failExhausted acts on every such row. Stop here if a row not made by tests is in that
+  // state, so a test never takes over the cron's failure report for a real request.
+  const { count } = await db
+    .from('quote_requests')
+    .select('id', { count: 'exact', head: true })
+    .eq('status', 'new')
+    .gte('notify_attempts', MAX_NOTIFY_ATTEMPTS)
+    .or('ip_hash.is.null,ip_hash.not.like.test-*')
+    .throwOnError()
+  expect(count).toBe(0)
+
+  const ids = await failExhausted(db)
+  expect(ids).toContain(exhausted)
+  for (const id of [lastTry, open]) expect(ids).not.toContain(id)
+  expect(await getQuote(db, exhausted)).toMatchObject({ status: 'failed', notifyAttempts: 5 })
+  expect(await getQuote(db, lastTry)).toMatchObject({ status: 'new', notifyAttempts: 4 })
+  expect(await getQuote(db, open)).toMatchObject({ status: 'uploading', notifyAttempts: 5 })
+  expect(await failExhausted(db)).not.toContain(exhausted)
 })
 
 test('listDueForNotify returns new rows submitted before the cutoff', async () => {

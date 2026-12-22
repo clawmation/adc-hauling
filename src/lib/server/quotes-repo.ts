@@ -125,7 +125,8 @@ export async function submitQuote(
 
 /**
  * Counts one send attempt on a `new` request and returns it with its photos (by number).
- * Null when it is not `new`, or another run claimed the same attempt first.
+ * Null when it is not `new`, has used all MAX_NOTIFY_ATTEMPTS attempts, or another run
+ * claimed the same attempt first.
  */
 export async function claimForNotify(
   db: SupabaseClient,
@@ -136,6 +137,7 @@ export async function claimForNotify(
     .select(`notify_attempts, quote_photos(${PHOTO_COLUMNS})`)
     .eq('id', id)
     .eq('status', 'new')
+    .lt('notify_attempts', MAX_NOTIFY_ATTEMPTS)
     .maybeSingle()
     .throwOnError()
   if (!current) return null
@@ -145,6 +147,7 @@ export async function claimForNotify(
     .update({ notify_attempts: current.notify_attempts + 1 })
     .eq('id', id)
     .eq('status', 'new')
+    .lt('notify_attempts', MAX_NOTIFY_ATTEMPTS)
     .eq('notify_attempts', current.notify_attempts)
     .select('*')
     .maybeSingle()
@@ -182,6 +185,21 @@ export async function recordNotifyFailure(db: SupabaseClient, id: string, error:
     .eq('status', 'new')
     .throwOnError()
   return status
+}
+
+/**
+ * Sets `failed` on `new` requests that used every attempt without recording a result
+ * (the sender died after its claim). Returns their ids for the failure report.
+ */
+export async function failExhausted(db: SupabaseClient): Promise<string[]> {
+  const { data } = await db
+    .from('quote_requests')
+    .update({ status: 'failed' })
+    .eq('status', 'new')
+    .gte('notify_attempts', MAX_NOTIFY_ATTEMPTS)
+    .select('id')
+    .throwOnError()
+  return data.map((r) => r.id)
 }
 
 /** Ids of `new` requests submitted before the cutoff, oldest first. */
