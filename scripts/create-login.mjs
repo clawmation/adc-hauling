@@ -100,6 +100,8 @@ async function saveLogin(address, role, companyId) {
 
 /** A one-time link to pick a demo login's password, on the live site. Ends its earlier links. */
 async function makeLink(address, role, companyId) {
+  const { data: found } = await db.from('app_users').select('role, is_demo').eq('email', address).maybeSingle().throwOnError()
+  if (found && (!found.is_demo || found.role !== role)) stop(`${address} already has a different kind of login. Nothing was changed for it.`)
   const { data: user } = await db
     .from('app_users')
     .upsert({ email: address, role, is_demo: true, company_id: companyId }, { onConflict: 'email' })
