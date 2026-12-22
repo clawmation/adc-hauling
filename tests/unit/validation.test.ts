@@ -1,6 +1,11 @@
 import { describe, expect, test } from 'vitest'
 import {
+  MESSAGE_KEYS,
   businessAccountSchema,
+  photoManifestSchema,
+  photoRequestSchema,
+  quoteFieldsSchema,
+  jobSchema,
   detailsSchema,
   issuesToFieldErrors,
   makeJobSchema,
@@ -13,7 +18,7 @@ const parseJob = (input: unknown, at: Date = now) => makeJobSchema(() => at).saf
 const parseDetails = (input: unknown) => detailsSchema.safeParse(input)
 
 const job = { description: 'Old couch and a mattress', zip: '95112', preferredDate: '' }
-const details = { name: 'Sam Lee', phone: '(555) 555-0100', email: '', contactPref: 'phone' }
+const details = { name: 'Sam Lee', phone: '(555) 555-0100', email: '', contactPref: 'call' }
 const uuid = '3f2b8c1e-5a4d-4c6b-9e7f-1a2b3c4d5e6f'
 const manifestEntry = { n: 1, ext: 'jpg', thumb: true, width: 2000, height: 1500, bytes: 400000 }
 const quoteFields = { ...job, ...details }
@@ -181,5 +186,36 @@ describe('requests', () => {
       photos: [manifestEntry],
     })
     expect(issuesToFieldErrors(r.error!)).toEqual({ 'fields.zip': 'zip' })
+  })
+})
+
+describe('message keys', () => {
+  const garbage: unknown[] = [
+    undefined, null, 5, 'x', [], {},
+    { action: 'nope' }, { form: 'nope' },
+    { action: 'start', form: 5, locale: 5, turnstileToken: '', website: 'x', photos: 'x' },
+    { action: 'start', form: 'quote', locale: 'fr', turnstileToken: 5, website: 5, photos: [{ n: 'a', ext: 'bmp', thumb: 'y' }] },
+    { action: 'more', quoteId: 'nope', submitToken: '', photos: [null] },
+    { action: 'more', quoteId: 5, submitToken: 5, photos: [] },
+    { form: 'quote', submitToken: '', fields: 'x', photos: 'x' },
+    { form: 'quote', submitToken: 5, fields: { description: 5, zip: 5, preferredDate: 5, name: 5, phone: 5, email: 5, contactPref: 'phone' }, photos: [{ n: 'a', ext: 'bmp', thumb: 1, width: 'w', height: -1, bytes: 'b' }] },
+    { form: 'business_account', submitToken: 'tok', fields: { company: 5, name: 5, phone: 5, email: 5, address: 5, siteCount: 'x', sites: 5, frequency: 'x', material: 5, notes: 5 }, photos: [{ n: 1.5, ext: 'jpg', thumb: true, width: 0, height: 1.5, bytes: 99999999 }] },
+    { n: -1, ext: 5, thumb: 'x' },
+    { description: 'a'.repeat(501), zip: 'x', preferredDate: 5, name: ' ', phone: 'x', email: 'x', contactPref: 'phone' },
+  ]
+  const schemas = {
+    jobSchema, detailsSchema, quoteFieldsSchema, businessAccountSchema, photoRequestSchema,
+    photoManifestSchema, startRequestSchema, submitRequestSchema,
+  }
+  for (const [name, schema] of Object.entries(schemas))
+    test(`${name} only reports message keys`, () => {
+      for (const g of garbage) {
+        const r = schema.safeParse(g)
+        for (const issue of r.error?.issues ?? []) expect(MESSAGE_KEYS.has(issue.message), `${name}: ${JSON.stringify(g)} -> ${issue.message}`).toBe(true)
+      }
+    })
+  test('contactPref accepts text, call, email', () => {
+    for (const c of ['text', 'call']) expect(parseDetails({ ...details, contactPref: c }).success).toBe(true)
+    expect(parseDetails({ ...details, contactPref: 'phone' }).success).toBe(false)
   })
 })

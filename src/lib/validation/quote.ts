@@ -14,6 +14,13 @@ export type MessageKey =
   | 'photosMax'
   | 'siteCount'
 
+export const MESSAGE_KEYS: ReadonlySet<string> = new Set<MessageKey>([
+  'required', 'zip', 'phone', 'email', 'emailNeeded', 'tooLong', 'date',
+  'photosMin', 'photosMax', 'siteCount',
+])
+
+const REQ = { error: 'required' satisfies MessageKey }
+
 const MAX_PHOTOS = 10
 const MAX_PHOTO_BYTES = 15728640
 
@@ -32,7 +39,7 @@ const text = (max: number, required = true) =>
 /** Optional text: missing counts as empty. */
 const optionalText = (max: number) =>
   z
-    .string()
+    .string(REQ)
     .optional()
     .transform((s) => s ?? '')
     .pipe(text(max, false))
@@ -52,7 +59,7 @@ const phone = z
 
 /** Empty means not given (null). A given email must be valid. */
 const email = z
-  .string()
+  .string(REQ)
   .optional()
   .transform((s, ctx) => {
     const v = (s ?? '').trim()
@@ -64,7 +71,7 @@ const email = z
     return v
   })
 
-const contactPref = z.enum(['phone', 'text', 'email'], { error: 'required' satisfies MessageKey })
+const contactPref = z.enum(['text', 'call', 'email'], REQ)
 
 const isoDate = (d: Date) => d.toISOString().slice(0, 10)
 
@@ -80,7 +87,7 @@ export function makeJobSchema(now: () => Date) {
       .trim()
       .regex(/^\d{5}$/, { error: 'zip' satisfies MessageKey }),
     preferredDate: z
-      .string()
+      .string(REQ)
       .optional()
       .transform((s, ctx) => {
         const v = (s ?? '').trim()
@@ -93,7 +100,7 @@ export function makeJobSchema(now: () => Date) {
         }
         return v
       }),
-  })
+  }, REQ)
 }
 
 export const jobSchema = makeJobSchema(() => new Date())
@@ -113,10 +120,10 @@ const requireEmailForPref = (
     ctx.addIssue({ code: 'custom', path: ['email'], message: 'emailNeeded' satisfies MessageKey })
 }
 
-export const detailsSchema = z.object(detailsShape).superRefine(requireEmailForPref)
+export const detailsSchema = z.object(detailsShape, REQ).superRefine(requireEmailForPref)
 
 export const quoteFieldsSchema = z
-  .object({ ...jobSchema.shape, ...detailsShape })
+  .object({ ...jobSchema.shape, ...detailsShape }, REQ)
   .superRefine(requireEmailForPref)
 
 export const businessAccountSchema = z.object({
@@ -136,36 +143,36 @@ export const businessAccountSchema = z.object({
   }),
   material: optionalText(300),
   notes: optionalText(1000),
-})
+}, REQ)
 
 export type QuoteFields = z.infer<typeof quoteFieldsSchema>
 export type BusinessAccountFields = z.infer<typeof businessAccountSchema>
 
-const photoNumber = z.number().int().min(0).max(999)
-const photoExt = z.enum(PHOTO_EXTS)
+const photoNumber = z.number(REQ).int(REQ).min(0, REQ).max(999, REQ)
+const photoExt = z.enum(PHOTO_EXTS, REQ)
 
 /** What the browser asks for before uploading: one signed URL per entry. */
 export const photoRequestSchema = z.object({
   n: photoNumber,
   ext: photoExt,
-  thumb: z.boolean(),
-})
+  thumb: z.boolean(REQ),
+}, REQ)
 
 /** What the browser reports after uploading. */
 export const photoManifestEntrySchema = z.object({
   n: photoNumber,
   ext: photoExt,
-  thumb: z.boolean(),
-  width: z.number().int().positive().nullable(),
-  height: z.number().int().positive().nullable(),
-  bytes: z.number().int().min(0).max(MAX_PHOTO_BYTES),
-})
+  thumb: z.boolean(REQ),
+  width: z.number(REQ).int(REQ).positive(REQ).nullable(),
+  height: z.number(REQ).int(REQ).positive(REQ).nullable(),
+  bytes: z.number(REQ).int(REQ).min(0, REQ).max(MAX_PHOTO_BYTES, REQ),
+}, REQ)
 
 export type PhotoManifestEntry = z.infer<typeof photoManifestEntrySchema>
 
 const photoList = <T extends z.ZodType>(item: T, min: number) =>
   z
-    .array(item)
+    .array(item, REQ)
     .min(min, { error: 'photosMin' satisfies MessageKey })
     .max(MAX_PHOTOS, { error: 'photosMax' satisfies MessageKey })
 
@@ -173,42 +180,42 @@ export const photoManifestSchema = photoList(photoManifestEntrySchema, 0)
 
 export const startRequestSchema = z.discriminatedUnion('action', [
   z.object({
-    action: z.literal('start'),
-    form: z.enum(['quote', 'business_account']),
-    locale: z.enum(locales),
-    turnstileToken: z.string().min(1),
-    website: z.literal(''),
+    action: z.literal('start', REQ),
+    form: z.enum(['quote', 'business_account'], REQ),
+    locale: z.enum(locales, REQ),
+    turnstileToken: z.string(REQ).min(1, REQ),
+    website: z.literal('', REQ),
     photos: photoList(photoRequestSchema, 0),
-  }),
+  }, REQ),
   z.object({
-    action: z.literal('more'),
-    quoteId: z.uuid(),
-    submitToken: z.string().min(1),
+    action: z.literal('more', REQ),
+    quoteId: z.uuid(REQ),
+    submitToken: z.string(REQ).min(1, REQ),
     photos: photoList(photoRequestSchema, 1),
-  }),
-])
+  }, REQ),
+], REQ)
 
 export const submitRequestSchema = z.discriminatedUnion('form', [
   z.object({
-    form: z.literal('quote'),
-    submitToken: z.string().min(1),
+    form: z.literal('quote', REQ),
+    submitToken: z.string(REQ).min(1, REQ),
     fields: quoteFieldsSchema,
     photos: photoList(photoManifestEntrySchema, 1),
-  }),
+  }, REQ),
   z.object({
-    form: z.literal('business_account'),
-    submitToken: z.string().min(1),
+    form: z.literal('business_account', REQ),
+    submitToken: z.string(REQ).min(1, REQ),
     fields: businessAccountSchema,
     photos: photoList(photoManifestEntrySchema, 0),
-  }),
-])
+  }, REQ),
+], REQ)
 
 /** Field path (joined with '.') to message key, first message per path. */
 export function issuesToFieldErrors(error: z.ZodError): Record<string, MessageKey> {
   const out: Record<string, MessageKey> = {}
   for (const issue of error.issues) {
     const key = issue.path.join('.')
-    if (!(key in out)) out[key] = issue.message as MessageKey
+    if (!(key in out)) out[key] = MESSAGE_KEYS.has(issue.message) ? (issue.message as MessageKey) : 'required'
   }
   return out
 }
