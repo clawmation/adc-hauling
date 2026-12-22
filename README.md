@@ -53,4 +53,4 @@ About the integration and e2e tests:
 
 ## Owner details
 
-The phone number, email, service area and the list of items ADC does not take are in `src/config/site.ts`. Values marked PLACEHOLDER are not confirmed. A production build on Vercel stops while the phone, email or service area is still a placeholder (`scripts/check-launch.mjs`, run by `npm run build`). It does nothing in any other environment.
+The phone number, email, service area and the list of items ADC does not take are in `src/config/site.ts`. Values marked PLACEHOLDER are not confirmed. A production build on Vercel stops while the phone, email, service area or list of items not taken is still a placeholder, or while a production environment variable is missing or still a local test value (`scripts/check-launch.mjs`, run by `npm run build`; it prints variable names, never values). It does nothing in any other environment.

@@ -101,6 +101,8 @@ Keep both in your password manager.
 
 Leave `SUPABASE_ACCESS_TOKEN` and `SUPABASE_TEST_PROJECT` out of Vercel. Only a developer's computer uses them.
 
+**A production build checks these variables.** It stops with "Launch check failed" when any variable in the table is missing or empty, when `NEXT_PUBLIC_SITE_URL` is not an `https://` address or points at `localhost`, when `EMAIL_TRANSPORT` is not `resend`, when either Turnstile key is one of Cloudflare's test keys, or when `EMAIL_FROM` or `OWNER_EMAIL` uses `example.com`. The message names each variable and what is wrong with it, never its value. Fix the variable, then redeploy.
+
 5. Check that system variables are on. In Settings, Environment Variables, make sure **Enable access to System Environment Variables** is ticked. The site reads `VERCEL_ENV` (Vercel sets it to `production` or `preview`), which is available at build and at run time once this is on. Both the launch check and the email safety rule use it.
 6. Variable changes apply only to new deployments. After changing any variable, redeploy.
 
@@ -124,10 +126,10 @@ A build with all of those variables missing was checked and completes. You do no
 ## 10. Fill in the business details, then deploy
 
 1. Open `src/config/site.ts` in the repository.
-2. Replace the three placeholder values: the phone (display and `tel`), the email, and the service area (English and Vietnamese). Then check the other PLACEHOLDER items: the list of items not taken and the Google Business Profile link.
+2. Replace the four placeholder values: the phone (display and `tel`), the email, the service area (English and Vietnamese), and the list of items you do not take (`doNotTake`). The list replaces `null`, with the same items in both languages, for example `doNotTake: { en: ['Paint', 'Tires'], vi: ['Sơn', 'Lốp xe'] } as { en: string[]; vi: string[] } | null,`. Then check the Google Business Profile link. It can stay `null` until you have one.
 3. Save the change to the main branch. Vercel then builds and deploys it.
 
-**The first production deploy stops until `site.ts` is filled in.** The build fails with the message "Launch check failed: src/config/site.ts still has placeholder values", and lists what is left. This is on purpose, because a live site must not show a fake phone number. Preview builds and local builds are not affected.
+**A production deploy stops until `site.ts` is filled in and the Production variables are right.** The build fails with the message "Launch check failed", and lists what is left: the placeholder values still in `site.ts` (including a `doNotTake` that is still `null`), and the variables to fix (step 8). This is on purpose, because a live site must not show a fake phone number or run on test settings. Preview builds and local builds are not affected.
 
 ## 11. Supabase settings
 
