@@ -49,6 +49,7 @@ function toColumns(input: SubmitInput): SubmitColumns {
       siteCount: f.siteCount,
       sites: orNull(f.sites),
       frequency: f.frequency,
+      // the owner email labels it Material for this form
       description: orNull(f.material),
       notes: orNull(f.notes),
     }

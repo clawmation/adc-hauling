@@ -55,7 +55,8 @@ function fields(q: QuoteRow): Field[] {
     f('ZIP', q.zip),
     f('Address', q.address),
     f('Preferred date', q.preferredDate && dateDisplay(q.preferredDate)),
-    f('Description', q.description),
+    // a business account's "What kind of material" is stored as the description
+    f(q.kind === 'business_account' ? 'Material' : 'Description', q.description),
     f('Company', q.company),
     f('Number of sites', q.siteCount === null ? null : String(q.siteCount)),
     f('Site addresses', q.sites),

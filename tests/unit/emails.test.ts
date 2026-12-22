@@ -110,7 +110,11 @@ test('owner email subject and fields for a business account', () => {
   for (const line of ['Type: Business account', 'Company: Test Co', 'Number of sites: 3', 'How often: Every two weeks', 'Notes: Back gate'])
     expect(e.text).toContain(line)
   expect(e.text).not.toContain('ZIP:')
-  expect(e.text.indexOf('Description:')).toBeLessThan(e.text.indexOf('Company:'))
+  // the material is stored as the description, and labelled as what it is
+  expect(e.text).toContain('Material: Old couch and a mattress')
+  expect(e.text).not.toContain('Description:')
+  expect(e.html).toContain('>Material</th>')
+  expect(e.text.indexOf('Material:')).toBeLessThan(e.text.indexOf('Company:'))
   expect(e.html).toContain('Main St<br>Elm St')
 })
 
