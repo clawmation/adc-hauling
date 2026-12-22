@@ -13,15 +13,24 @@ export function isStaleTestHash(ipHash: string, nowMs: number): boolean {
 }
 
 /**
- * Deletes what killed test runs left behind: `quote_requests` rows (with their photo folders)
- * and `rate_limits` rows whose test marker is over an hour old. The age comes from the marker,
+ * Deletes what killed test runs left behind: `quote_requests` rows (with their photo folders),
+ * `rate_limits` rows and `companies` (named after the marker) whose test marker is over an hour old. The age comes from the marker,
  * not `created_at`, so rows another run is using right now, even backdated ones, are kept.
  */
 export async function sweepStaleTestRows(db: SupabaseClient, nowMs: number): Promise<void> {
-  const { data: quotes } = await db.from('quote_requests').select('id, ip_hash').like('ip_hash', 'test-%').throwOnError()
-  const ids = quotes.filter((q) => isStaleTestHash(q.ip_hash, nowMs)).map((q) => q.id as string)
+  const { data: quotes } = await db.from('quote_requests').select('id, ip_hash, company_id').like('ip_hash', 'test-%').throwOnError()
+  const stale = quotes.filter((q) => isStaleTestHash(q.ip_hash, nowMs))
+  const ids = stale.map((q) => q.id as string)
   for (const id of ids) await deleteQuoteFolder(db, id)
   if (ids.length > 0) await db.from('quote_requests').delete().in('id', ids).throwOnError()
+
+  // Companies go after their requests; their users, sessions and sites go with them.
+  const { data: named } = await db.from('companies').select('id, name').like('name', 'test-%').throwOnError()
+  const companies = new Set([
+    ...named.filter((c) => isStaleTestHash(c.name, nowMs)).map((c) => c.id as string),
+    ...stale.map((q) => q.company_id as string | null).filter((id) => id !== null),
+  ])
+  if (companies.size > 0) await db.from('companies').delete().in('id', [...companies]).throwOnError()
 
   const { data: limits } = await db.from('rate_limits').select('ip_hash').like('ip_hash', 'test-%').throwOnError()
   const hashes = [...new Set(limits.map((r) => r.ip_hash as string).filter((h) => isStaleTestHash(h, nowMs)))]

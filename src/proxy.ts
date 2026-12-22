@@ -4,6 +4,8 @@ import { defaultLocale, stripLocale } from '@/i18n/locales'
 export function proxy(request: NextRequest): NextResponse {
   const url = request.nextUrl.clone()
   const { pathname } = url
+  // the owner's pages are English only and have their own root layout (app/admin)
+  if (pathname === '/admin' || pathname.startsWith('/admin/')) return NextResponse.next()
   const { locale } = stripLocale(pathname)
   // the global 404 renders outside the [lang] layout and reads its language from here
   const headers = new Headers(request.headers)

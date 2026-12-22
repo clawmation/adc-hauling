@@ -3,6 +3,7 @@ import 'server-only'
 /** Server environment variables the app reads; `.env.example` documents each one. */
 export type EnvName =
   | 'NEXT_PUBLIC_SUPABASE_URL'
+  | 'NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY'
   | 'SUPABASE_SECRET_KEY'
   | 'EMAIL_TRANSPORT'
   | 'RESEND_API_KEY'

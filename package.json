@@ -14,6 +14,7 @@
     "test:int": "node scripts/with-local-env.mjs vitest run --project integration",
     "test:e2e": "node scripts/with-local-env.mjs playwright test",
     "db:push": "node scripts/supabase.mjs db push",
+    "create-login": "node scripts/create-login.mjs",
     "lint:design": "node scripts/lint-pages.mjs"
   },
   "dependencies": {

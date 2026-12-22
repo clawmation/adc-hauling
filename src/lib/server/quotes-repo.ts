@@ -386,10 +386,10 @@ export async function deleteOldRateLimits(db: SupabaseClient, now: Date, scope: 
   ).throwOnError()
 }
 
-/** Counts a request start for the IP hash; false once it is over 5 in the current UTC hour. */
-export async function hitRateLimit(db: SupabaseClient, ipHash: string, now: Date): Promise<boolean> {
+/** Counts one hit for the IP hash; false once it is over `max` (5, for request starts) in the current UTC hour. */
+export async function hitRateLimit(db: SupabaseClient, ipHash: string, now: Date, max = STARTS_PER_HOUR): Promise<boolean> {
   const { data } = await db
-    .rpc('rate_limit_hit', { p_ip_hash: ipHash, p_now: now.toISOString(), p_max: STARTS_PER_HOUR })
+    .rpc('rate_limit_hit', { p_ip_hash: ipHash, p_now: now.toISOString(), p_max: max })
     .throwOnError()
   return data === true
 }

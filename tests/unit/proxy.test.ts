@@ -23,6 +23,13 @@ test('/vi and /es pass through', () => {
   for (const p of ['/vi', '/vi/quote', '/es', '/es/quote']) expect(run(p).headers.get('x-middleware-rewrite'), p).toBeNull()
   expect(run('/essay').headers.get('x-middleware-rewrite')).toBe('http://localhost/en/essay')
 })
+test('the owner pages keep their own path', () => {
+  for (const p of ['/admin', '/admin/login', '/admin/requests/x']) {
+    expect(run(p).headers.get('x-middleware-rewrite'), p).toBeNull()
+    expect(run(p).headers.get('location'), p).toBeNull()
+  }
+  expect(run('/administrator').headers.get('x-middleware-rewrite')).toBe('http://localhost/en/administrator')
+})
 test('browser language never redirects', () => {
   const r = proxy(new NextRequest('http://localhost/quote', { headers: { 'accept-language': 'vi-VN,vi;q=0.9' } }))
   expect(r.headers.get('x-middleware-rewrite')).toBe('http://localhost/en/quote')
