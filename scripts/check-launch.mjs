@@ -1,8 +1,7 @@
 // Launch gate, run by `npm run build` (the prebuild script). On a Vercel production deploy it
-// fails while src/config/site.ts still holds a placeholder, so a live site never shows a fake
-// phone number or email, and while a production setting is missing or still a local test value.
-// It prints variable names and reasons only, never a value. In every other environment it does
-// nothing.
+// fails while a production setting is missing or wrong, and warns while src/config/site.ts still
+// holds a placeholder. It prints variable names and reasons only, never a value. In every other
+// environment it does nothing.
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 
@@ -91,14 +90,10 @@ if (process.argv[1] === fileURLToPath(import.meta.url) && process.env.VERCEL_ENV
   const placeholders = findPlaceholders(readFileSync(new URL('../src/config/site.ts', import.meta.url), 'utf8'))
   const settings = findSettingProblems(process.env)
   const retryJob = findRetryJobProblem(process.env, JSON.parse(readFileSync(new URL('../vercel.json', import.meta.url), 'utf8')))
-  if (placeholders.length > 0 || settings.length > 0 || retryJob) {
-    const list = (items) => items.map((f) => `  - ${f}`).join('\n')
+  const list = (items) => items.map((f) => `  - ${f}`).join('\n')
+  if (settings.length > 0 || retryJob) {
     console.error(
       'Launch check failed.\n' +
-        (placeholders.length > 0
-          ? `src/config/site.ts still has placeholder values:\n${list(placeholders)}\n` +
-            'Fill in the real details in src/config/site.ts, commit, and deploy again.\n'
-          : '') +
         (settings.length > 0
           ? `Production environment variables to fix (Vercel, Settings, Environment Variables, Production):\n${list(settings)}\n` +
             'Fix them, then redeploy.\n'
@@ -108,6 +103,11 @@ if (process.argv[1] === fileURLToPath(import.meta.url) && process.env.VERCEL_ENV
     )
     process.exit(1)
   }
+  if (placeholders.length > 0)
+    console.warn(
+      `The live site shows placeholder details from src/config/site.ts:\n${list(placeholders)}\n` +
+        'Fill in the real ones before customers use the site.',
+    )
   if (!process.env.EMAIL_TRANSPORT)
     console.warn('Email is off: quote requests are saved in Supabase, and nobody is emailed. Check quote_requests every day. See docs/runbook.md.')
 }

@@ -183,3 +183,4 @@ These replace the matching parts of the spec, the plan and the rulings above.
 - A request no send was tried for is emailed only within 24 hours of being submitted.
 - The site deploys on Vercel Hobby until the client upgrades: `vercel.json` has only the cleanup job, once a day, and the privacy page says 2 days for unsent photos. The client was told that Hobby is for non-commercial use.
 - The README now agrees with itself on deleting data (parked item R6).
+- Placeholders in `site.ts` no longer stop a production deploy; the build log lists them. `NEXT_PUBLIC_SITE_URL` is optional.

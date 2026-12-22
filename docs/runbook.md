@@ -75,7 +75,7 @@ Leave `NEXT_PUBLIC_SITE_URL` out: the site uses the address Vercel gives it, whi
 **A production build checks these variables.** It stops with "Launch check failed" when any variable in the table is missing or empty, when `NEXT_PUBLIC_SITE_URL` is set but is not an `https://` address or points at `localhost`, or when `EMAIL_TRANSPORT` is set to anything but `resend`. While email is off, the build log says so. The message names each variable and what is wrong with it, never its value. Fix the variable, then redeploy.
 
 5. Check that system variables are on. In Settings, Environment Variables, make sure **Enable access to System Environment Variables** is ticked. The site reads `VERCEL_ENV` (Vercel sets it to `production` or `preview`), which is available at build and at run time once this is on. Both the launch check and the email setting use it.
-6. Variable changes apply only to new deployments. After changing any variable, redeploy (Deployments, the menu next to the latest one, Redeploy). The first real deploy comes in step 7, when the filled-in `site.ts` reaches the main branch.
+6. Variable changes apply only to new deployments. After changing any variable, redeploy (Deployments, the menu next to the latest one, Redeploy). Once the variables above are in, redeploy: this first real deploy publishes the site.
 
 What Vercel does with scheduled jobs: the job in `vercel.json` (clean up, once a day) runs **only on the production deployment**. It does not run on previews. Vercel sends `CRON_SECRET` with each call, and the site rejects any call without it.
 
@@ -101,7 +101,7 @@ A build with all of those variables missing was checked and completes. You do no
 2. Replace the four placeholder values: the phone (display and `tel`), the email, the service area (English and Vietnamese), and the list of items you do not take (`doNotTake`). The list replaces `null`, with the same items in both languages, for example `doNotTake: { en: ['Paint', 'Tires'], vi: ['Sơn', 'Lốp xe'] } as { en: string[]; vi: string[] } | null,`. Then check the Google Business Profile link. It can stay `null` until you have one.
 3. Save the change to the main branch. Vercel then builds and deploys it.
 
-**A production deploy stops until `site.ts` is filled in and the Production variables are right.** The build fails with the message "Launch check failed", and lists what is left: the placeholder values still in `site.ts` (including a `doNotTake` that is still `null`), and the variables to fix (step 5). This is on purpose, because a live site must not show a fake phone number or run on test settings. Preview builds and local builds are not affected.
+**The site publishes even with the placeholders still in `site.ts`.** Until you replace them, visitors see a fake phone number, a fake email address and "[Service area to be confirmed]", and cannot reach you by phone or email. Each build log lists the ones left. Replace them all before you share the site with customers. A production deploy still stops when a variable is wrong (step 5).
 
 ## 8. Supabase settings
 
