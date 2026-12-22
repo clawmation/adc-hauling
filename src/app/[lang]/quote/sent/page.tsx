@@ -14,11 +14,13 @@ export async function generateMetadata({ params }: PageProps<'/[lang]/quote/sent
   return { ...pageMetadata(lang, '/quote/sent', { title: s.title, description: s.description }), robots: { index: false } }
 }
 
-export default async function QuoteSent({ params }: PageProps<'/[lang]/quote/sent'>) {
+export default async function QuoteSent({ params, searchParams }: PageProps<'/[lang]/quote/sent'>) {
   const { lang } = await params
   if (!hasLocale(lang)) notFound()
   const dict = await getDictionary(lang)
   const s = dict.sent
+  // the business form lands here with ?for=business: its photos are optional and it has no contact choice
+  const business = (await searchParams).for === 'business'
   return (
     <>
       <Header locale={lang} dict={dict} variant="full" path="/quote/sent" />
@@ -29,8 +31,8 @@ export default async function QuoteSent({ params }: PageProps<'/[lang]/quote/sen
             <p className="lead">{s.lead}</p>
           </div>
           <ul className="rows">
-            <li>{s.look}</li>
-            <li>{s.reply}</li>
+            <li>{business ? s.businessLook : s.look}</li>
+            <li>{business ? s.businessReply : s.reply}</li>
             <li>
               {s.call} <a href={`tel:${site.phone.tel}`}>{site.phone.display}</a>.
             </li>

@@ -212,6 +212,8 @@
     "lead": "Sau đây là các bước tiếp theo.",
     "look": "Chúng tôi xem hình và thông tin quý khách đã gửi.",
     "reply": "Chúng tôi báo giá qua tin nhắn, điện thoại hoặc email, theo cách quý khách đã chọn.",
+    "businessLook": "Chúng tôi xem thông tin quý khách đã gửi.",
+    "businessReply": "Chúng tôi gọi điện hoặc gửi email cho quý khách về tài khoản.",
     "call": "Muốn thêm hoặc sửa thông tin, quý khách gọi"
   },
   "header": {

@@ -40,8 +40,11 @@ for (const lang of ['en', 'vi'] as const)
     const ids = await open(page, lang)
     await fillAll(page, lang)
     await page.getByRole('button', { name: t.send }).click()
-    await expect(page).toHaveURL(`${prefix[lang]}/quote/sent`)
+    await expect(page).toHaveURL(`${prefix[lang]}/quote/sent?for=business`)
     await expect(page.locator('h1')).toHaveText(dicts[lang].sent.heading)
+    // the sent page speaks to a business: no photos to look at, no contact choice to honour
+    await expect(page.locator('main')).toContainText(dicts[lang].sent.businessReply)
+    await expect(page.locator('main')).not.toContainText(dicts[lang].sent.reply)
 
     expect(ids).toHaveLength(1)
     await waitNotified(ids[0])
@@ -62,7 +65,7 @@ test('business account with one photo', async ({ page }) => {
   await page.getByLabel(t.notes, { exact: false }).fill('Gate code at the office')
   await expect(page.getByRole('button', { name: t.send })).toBeEnabled()
   await page.getByRole('button', { name: t.send }).click()
-  await expect(page).toHaveURL('/quote/sent')
+  await expect(page).toHaveURL('/quote/sent?for=business')
 
   expect(ids).toHaveLength(1)
   await waitNotified(ids[0])
@@ -134,7 +137,7 @@ test('the form is locked while the request is sending', async ({ page }) => {
   await expect(page.locator('#b-frequency')).toBeDisabled()
 
   release()
-  await expect(page).toHaveURL('/quote/sent')
+  await expect(page).toHaveURL('/quote/sent?for=business')
   expect(ids).toHaveLength(1)
   await waitNotified(ids[0])
 })

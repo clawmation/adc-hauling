@@ -212,6 +212,8 @@
     "lead": "Here is what happens next.",
     "look": "We look at the photos and details you sent.",
     "reply": "We reply with a price by text, call or email, the way you asked.",
+    "businessLook": "We look at the details you sent.",
+    "businessReply": "We call or email you about the account.",
     "call": "To add or change anything, call"
   },
   "header": {

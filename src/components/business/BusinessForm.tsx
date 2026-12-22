@@ -176,7 +176,7 @@ export function BusinessForm({
     }
 
     // The button stays disabled while the next page loads.
-    if (res.ok) return router.push(localePath(locale, '/quote/sent'))
+    if (res.ok) return router.push(`${localePath(locale, '/quote/sent')}?for=business`)
 
     const body = (await res.json().catch(() => null)) as { error?: string; fields?: Record<string, MessageKey>; missing?: unknown } | null
     if (res.status === 400 && body?.fields) {
