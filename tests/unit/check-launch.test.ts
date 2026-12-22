@@ -1,4 +1,4 @@
-import { findPlaceholders, findSettingProblems } from '../../scripts/check-launch.mjs'
+import { findPlaceholders, findSettingProblems, findRetryJobProblem } from '../../scripts/check-launch.mjs'
 
 const real = `export const site = {
   phone: { display: '(213) 555-0148', tel: '+12135550148' },
@@ -29,8 +29,6 @@ const good = {
   NEXT_PUBLIC_SUPABASE_URL: 'https://abcdefghijklmnop.supabase.co',
   NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_unit',
   SUPABASE_SECRET_KEY: 'sb_secret_unit',
-  NEXT_PUBLIC_TURNSTILE_SITE_KEY: '0x4AAAAAAAunitSiteKey',
-  TURNSTILE_SECRET_KEY: '0x4AAAAAAAunitSecretKey',
   EMAIL_TRANSPORT: 'resend',
   RESEND_API_KEY: 're_unit',
   EMAIL_FROM: 'ADC Hauling <quotes@adchauling.com>',
@@ -55,8 +53,6 @@ test('each required setting that is missing or blank is named', () => {
     'NEXT_PUBLIC_SUPABASE_URL',
     'NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY',
     'SUPABASE_SECRET_KEY',
-    'NEXT_PUBLIC_TURNSTILE_SITE_KEY',
-    'TURNSTILE_SECRET_KEY',
     'RESEND_API_KEY',
     'CRON_SECRET',
     'IP_HASH_SALT',
@@ -77,33 +73,36 @@ test('the site URL must be the live https address', () => {
     ])
 })
 
-test('email must go through Resend', () => {
-  for (const EMAIL_TRANSPORT of [undefined, 'outbox', 'Resend'])
-    expect(check({ EMAIL_TRANSPORT })).toEqual(['EMAIL_TRANSPORT: must be resend'])
+test('email may be off, but any other value than exactly resend is refused', () => {
+  const off = { EMAIL_TRANSPORT: undefined, RESEND_API_KEY: undefined, EMAIL_FROM: undefined, OWNER_EMAIL: undefined, HEARTBEAT_URL: undefined }
+  expect(check(off)).toEqual([])
+  expect(check({ ...off, EMAIL_TRANSPORT: '' })).toEqual([])
+  for (const EMAIL_TRANSPORT of ['outbox', 'Resend', 'resend '])
+    expect(check({ EMAIL_TRANSPORT })).toEqual(['EMAIL_TRANSPORT: must be exactly resend, or left out while email is off'])
 })
 
-test("Cloudflare's test keys are refused for both Turnstile settings", () => {
-  for (const key of ['1x00000000000000000000AA', '2x00000000000000000000AB', '1x00000000000000000000BB', '2x00000000000000000000BB', '3x00000000000000000000FF'])
-    expect(check({ NEXT_PUBLIC_TURNSTILE_SITE_KEY: key })).toEqual([
-      "NEXT_PUBLIC_TURNSTILE_SITE_KEY: one of Cloudflare's test keys, not the real widget's key",
-    ])
-  for (const key of ['1x0000000000000000000000000000000AA', '2x0000000000000000000000000000000AA', '3x0000000000000000000000000000000AA'])
-    expect(check({ TURNSTILE_SECRET_KEY: key })).toEqual([
-      "TURNSTILE_SECRET_KEY: one of Cloudflare's test keys, not the real widget's key",
-    ])
+test('email and its retry job must be on or off together', () => {
+  const cleanupOnly = { crons: [{ path: '/api/cron/cleanup' }] }
+  const both = { crons: [...cleanupOnly.crons, { path: '/api/cron/notify' }] }
+  const off = { ...good, EMAIL_TRANSPORT: undefined }
+  expect(findRetryJobProblem(good, both)).toBeNull()
+  expect(findRetryJobProblem(off, cleanupOnly)).toBeNull()
+  expect(findRetryJobProblem(good, cleanupOnly)).toMatch(/^Email is on, but vercel.json has no/)
+  expect(findRetryJobProblem(off, both)).toMatch(/EMAIL_TRANSPORT is not set/)
+  expect(findRetryJobProblem({ ...good, VERCEL_ENV: 'preview' }, cleanupOnly)).toBeNull()
 })
 
 test('the local test defaults are all refused', () => {
   // the same values scripts/with-local-env.mjs fills in
   const local = {
     NEXT_PUBLIC_SITE_URL: 'http://localhost:3100',
-    NEXT_PUBLIC_TURNSTILE_SITE_KEY: '1x00000000000000000000AA',
-    TURNSTILE_SECRET_KEY: '1x0000000000000000000000000000000AA',
     EMAIL_TRANSPORT: 'outbox',
     EMAIL_FROM: 'ADC Hauling <quotes@example.com>',
     OWNER_EMAIL: 'owner@example.com',
   }
-  expect(check(local).map((p) => p.split(':')[0]).sort()).toEqual(Object.keys(local).sort())
+  const named = (over: Record<string, string>) => check(over).map((p) => p.split(':')[0]).sort()
+  expect(named(local)).toEqual(['EMAIL_TRANSPORT', 'NEXT_PUBLIC_SITE_URL'])
+  expect(named({ ...local, EMAIL_TRANSPORT: 'resend' })).toEqual(['EMAIL_FROM', 'NEXT_PUBLIC_SITE_URL', 'OWNER_EMAIL'])
 })
 
 test('the sender and the owner inbox must be real addresses', () => {

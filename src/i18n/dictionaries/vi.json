@@ -128,7 +128,6 @@
     "expired": "Yêu cầu này đã quá thời gian chờ. Quý khách vui lòng thêm lại hình rồi gửi, hoặc gọi cho chúng tôi số {phone}.",
     "blocked": "Hiện chưa gửi được yêu cầu qua trang web. Quý khách vui lòng thử lại sau, hoặc gọi cho chúng tôi số {phone}.",
     "network": "Yêu cầu chưa gửi được. Quý khách kiểm tra kết nối mạng rồi thử lại, hoặc gọi cho chúng tôi số {phone}.",
-    "turnstileHint": "Quý khách vui lòng đánh dấu vào ô bên dưới để chúng tôi nhận hình.",
     "call": "Muốn nói chuyện trực tiếp? Gọi"
   },
   "businessForm": {
@@ -157,8 +156,7 @@
     "waiting": "Còn {count} hình đang tải lên. Tải xong là quý khách gửi được.",
     "expired": "Yêu cầu này đã quá thời gian chờ. Quý khách vui lòng thêm lại hình rồi gửi, hoặc gọi cho chúng tôi số {phone}.",
     "blocked": "Hiện chưa gửi được yêu cầu qua trang web. Quý khách vui lòng thử lại sau, hoặc gọi cho chúng tôi số {phone}.",
-    "network": "Yêu cầu chưa gửi được. Quý khách kiểm tra kết nối mạng rồi thử lại, hoặc gọi cho chúng tôi số {phone}.",
-    "turnstileHint": "Quý khách vui lòng đánh dấu vào ô bên dưới để chúng tôi nhận yêu cầu."
+    "network": "Yêu cầu chưa gửi được. Quý khách kiểm tra kết nối mạng rồi thử lại, hoặc gọi cho chúng tôi số {phone}."
   },
   "formErrors": {
     "required": "Quý khách vui lòng điền mục này.",
@@ -189,7 +187,7 @@
     "keepHeading": "Thời gian lưu giữ",
     "keep": {
       "requests": "Yêu cầu và hình: 12 tháng.",
-      "unsent": "Hình của yêu cầu chưa gửi: 24 giờ.",
+      "unsent": "Hình của yêu cầu chưa gửi: 2 ngày.",
       "sooner": "Sớm hơn, nếu quý khách yêu cầu."
     },
     "whoHeading": "Ai xử lý thông tin cho chúng tôi",
@@ -197,7 +195,6 @@
       "supabase": "Supabase lưu yêu cầu và hình của quý khách.",
       "vercel": "Vercel vận hành trang web này.",
       "resend": "Resend gửi email cho chúng tôi.",
-      "turnstile": "Cloudflare Turnstile kiểm tra để biết người thật gửi mẫu đơn.",
       "analytics": "Vercel Analytics đếm lượt xem trang, không dùng cookie."
     },
     "deleteHeading": "Yêu cầu xóa thông tin",

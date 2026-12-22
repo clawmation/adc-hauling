@@ -33,7 +33,6 @@ const failBody = (ids: string) =>
 
 const fakeDeps = (over: Partial<Deps> = {}): Deps => ({
   db: {} as SupabaseClient,
-  verifyTurnstile: async () => true,
   email: { send: async () => ({ ok: true }) },
   now: () => now,
   ipSalt: 'unit-salt',
@@ -131,6 +130,14 @@ test('the cleanup route runs the cleanup and returns the count', async () => {
   expect(await res.json()).toEqual({ deleted: 0 })
   expect(repo.listQuotesToDelete).toHaveBeenCalledWith(expect.anything(), now, { kind: 'live' })
   expect(repo.deleteOldRateLimits).toHaveBeenCalledWith(expect.anything(), now, { kind: 'live' })
+})
+
+test('while email is off, runNotifyRetries sends nothing and does not tell the monitor all is well', async () => {
+  const fetchFn = monitor()
+  expect(await runNotifyRetries(fakeDeps({ email: null, heartbeatUrl: HB, fetchFn }))).toEqual({ attempted: 0, failed: [] })
+  expect(fetchFn).not.toHaveBeenCalled()
+  expect(repo.listDueForNotify).not.toHaveBeenCalled()
+  expect(notify.notifyQuote).not.toHaveBeenCalled()
 })
 
 test('runNotifyRetries fails exhausted rows, reports, sends up to 20 rows new for over 2 minutes, then reports again', async () => {

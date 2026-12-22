@@ -9,8 +9,6 @@ if (existsSync(envFile)) process.loadEnvFile(envFile)
 
 const defaults = {
   NEXT_PUBLIC_SITE_URL: 'http://localhost:3100',
-  NEXT_PUBLIC_TURNSTILE_SITE_KEY: '1x00000000000000000000AA',
-  TURNSTILE_SECRET_KEY: '1x0000000000000000000000000000000AA',
   EMAIL_TRANSPORT: 'outbox',
   EMAIL_FROM: 'ADC Hauling <quotes@example.com>',
   OWNER_EMAIL: 'owner@example.com',

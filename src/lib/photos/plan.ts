@@ -60,7 +60,7 @@ export function contentTypeFor(ext: PhotoExt): string {
   return CONTENT_TYPES[ext]
 }
 
-export type SessionError = 'turnstile' | 'rate_limited' | 'expired'
+export type SessionError = 'rate_limited' | 'expired'
 
 /**
  * The session problem an API status (and the body's `error`) means, or null for anything else.
@@ -68,7 +68,6 @@ export type SessionError = 'turnstile' | 'rate_limited' | 'expired'
  * can take no more, and the form starts over.
  */
 export function sessionErrorFor(status: number, error?: unknown): SessionError | null {
-  if (status === 403) return 'turnstile'
   if (status === 429) return 'rate_limited'
   if (status === 401 || status === 410) return 'expired'
   if (status === 400 && error === 'too_many_photos') return 'expired'

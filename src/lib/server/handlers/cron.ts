@@ -37,9 +37,11 @@ export function isAuthorizedCron(req: Request, secret: string): boolean {
  * 1. fails requests that used every attempt;
  * 2. reports every failed request not yet reported (including any a killed run left);
  * 3. takes one send attempt on each of up to 20 requests `new` for over 2 minutes, starting
- *    none after 20 s of the run (a request whose attempt rejects is logged by id and skipped);
+ *    none after 20 s of the run (a request whose attempt rejects is logged by id and skipped),
+ *    or on none while email is off;
  * 4. reports again, for what failed in step 3.
- * It sends the monitor's success GET only when both reports found nothing and worked, so a run
+ * It sends the monitor's success GET only when email is on (if it was turned off by accident, the
+ * monitor alerts) and both reports found nothing and worked, so a run
  * that failed to report, or did not finish, leaves a gap the monitor alerts on. `failed` lists
  * the ids reported in this run.
  */
@@ -47,7 +49,9 @@ export async function runNotifyRetries(deps: Deps): Promise<{ attempted: number;
   const start = deps.now()
   await failExhausted(deps.db, start, deps.scope)
   const before = await reportFailures(deps, start)
-  const due = await listDueForNotify(deps.db, new Date(start.getTime() - RETRY_AFTER_MS), start, deps.scope, NOTIFY_BATCH)
+  const due = deps.email
+    ? await listDueForNotify(deps.db, new Date(start.getTime() - RETRY_AFTER_MS), start, deps.scope, NOTIFY_BATCH)
+    : []
   let attempted = 0
   for (const id of due) {
     if (deps.now().getTime() - start.getTime() >= RUN_BUDGET_MS) break
@@ -60,7 +64,7 @@ export async function runNotifyRetries(deps: Deps): Promise<{ attempted: number;
   }
   const after = await reportFailures(deps, deps.now())
   const failed = [...before.reported, ...after.reported]
-  if (before.ok && after.ok && failed.length === 0 && deps.heartbeatUrl)
+  if (before.ok && after.ok && failed.length === 0 && deps.email && deps.heartbeatUrl)
     await sendHeartbeat(deps.heartbeatUrl, {}, deps.fetchFn)
   return { attempted, failed }
 }

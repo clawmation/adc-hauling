@@ -19,6 +19,9 @@ export default async function Privacy({ params }: PageProps<'/[lang]/privacy'>) 
   if (!hasLocale(lang)) notFound()
   const dict = await getDictionary(lang)
   const p = dict.privacy
+  // Resend handles nothing until email is on. Read at build time, like the deploy's other settings.
+  const emailOn = process.env.EMAIL_TRANSPORT === 'resend'
+  const who = Object.entries(p.who).filter(([key]) => key !== 'resend' || emailOn)
   return (
     <>
       <Header locale={lang} dict={dict} variant="full" path="/privacy" />
@@ -43,7 +46,7 @@ export default async function Privacy({ params }: PageProps<'/[lang]/privacy'>) 
         <section className="wrap part" aria-labelledby="who">
           <h2 id="who">{p.whoHeading}</h2>
           <ul className="rows">
-            {Object.values(p.who).map((item) => <li key={item}>{item}</li>)}
+            {who.map(([key, item]) => <li key={key}>{item}</li>)}
           </ul>
         </section>
 

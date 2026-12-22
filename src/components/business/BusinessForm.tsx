@@ -1,8 +1,8 @@
 'use client'
 
-import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { useRouter } from 'next/navigation'
-import { Turnstile } from '@/components/Turnstile'
+import { Honeypot } from '@/components/quote/Honeypot'
 import { FieldError } from '@/components/quote/FieldError'
 import { PhotoPicker } from '@/components/quote/PhotoPicker'
 import { usePhotoUploads } from '@/components/quote/usePhotoUploads'
@@ -42,7 +42,6 @@ const FIELDS: [FieldKey, string][] = [
 const FIELD_KEYS = new Set<string>(FIELDS.map(([k]) => k))
 
 const SUBMIT_TIMEOUT_MS = 30_000
-const SITE_KEY = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY ?? ''
 const FREQUENCIES: Frequency[] = ['one_time', 'weekly', 'every_two_weeks', 'monthly', 'as_needed']
 
 /** `text` with its `{phone}` replaced by a tap-to-call link. */
@@ -90,15 +89,8 @@ export function BusinessForm({
   // the id to focus once the next render is on screen: the first bad field
   const focusId = useRef<string | null>(null)
 
-  const tokenGetter = useRef<(() => Promise<string>) | null>(null)
-  const onTurnstileReady = useCallback((getToken: () => Promise<string>) => {
-    tokenGetter.current = getToken
-  }, [])
-  const getTurnstileToken = useCallback(
-    () => (tokenGetter.current ? tokenGetter.current() : Promise.reject(new Error('turnstile not ready'))),
-    [],
-  )
-  const uploads = usePhotoUploads({ form: 'business_account', locale, getTurnstileToken })
+  const honeypot = useRef<HTMLInputElement>(null)
+  const uploads = usePhotoUploads({ form: 'business_account', locale, honeypot })
   const { photos, pending, sessionError, resetSession } = uploads
 
   useEffect(() => {
@@ -114,7 +106,7 @@ export function BusinessForm({
     if (sessionError === 'expired') resetSession()
   }, [sessionError, resetSession])
 
-  const shownAlert: Alert | null = sessionError === 'turnstile' || sessionError === 'rate_limited' ? 'blocked' : alert
+  const shownAlert: Alert | null = sessionError === 'rate_limited' ? 'blocked' : alert
   const failed = photos.filter((p) => p.status === 'failed').length
   const sendDisabled = submitting || pending > 0 || failed > 0
 
@@ -204,6 +196,7 @@ export function BusinessForm({
 
   return (
     <form className="card" id="business-form" noValidate onSubmit={onSubmit}>
+      <Honeypot ref={honeypot} />
       <div role="alert">{shownAlert && <p className="form-alert">{withPhone(d[shownAlert], phone)}</p>}</div>
 
       {/* Nothing can change while the request is sending; any answer but success unlocks it. */}
@@ -316,7 +309,6 @@ export function BusinessForm({
           </div>
         </div>
       </fieldset>
-      <Turnstile siteKey={SITE_KEY} hint={d.turnstileHint} onReady={onTurnstileReady} />
     </form>
   )
 }

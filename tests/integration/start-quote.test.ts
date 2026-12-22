@@ -13,7 +13,6 @@ const startBody = (over: Record<string, unknown> = {}) => ({
   action: 'start',
   form: 'quote',
   locale: 'en',
-  turnstileToken: 't',
   website: '',
   photos: [{ ext: 'jpg', thumb: true }],
   ...over,
@@ -110,21 +109,6 @@ test('invalid requests → 400 invalid, with no details', async () => {
     expect(res.status).toBe(400)
     expect(await res.json()).toEqual({ error: 'invalid' })
   }
-  expect(await quoteRowsFrom(testIp)).toBe(0)
-})
-
-test('turnstile failure → 403', async () => {
-  const seen: [string, string][] = []
-  const failing = testDeps({
-    verifyTurnstile: async (token, ip) => {
-      seen.push([token, ip])
-      return false
-    },
-  })
-  const res = await handleStartQuote(post(startBody({ turnstileToken: 'tok-1' })), failing)
-  expect(res.status).toBe(403)
-  expect(await res.json()).toEqual({ error: 'turnstile' })
-  expect(seen).toEqual([['tok-1', testIp]])
   expect(await quoteRowsFrom(testIp)).toBe(0)
 })
 

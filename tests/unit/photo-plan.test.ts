@@ -41,7 +41,7 @@ test('contentTypeFor comes from the ext', () => {
 })
 
 test('sessionErrorFor maps statuses', () => {
-  expect(sessionErrorFor(403)).toBe('turnstile')
+  expect(sessionErrorFor(403)).toBeNull()
   expect(sessionErrorFor(429)).toBe('rate_limited')
   expect(sessionErrorFor(401)).toBe('expired')
   expect(sessionErrorFor(410)).toBe('expired')

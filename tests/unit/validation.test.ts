@@ -152,7 +152,6 @@ describe('requests', () => {
     action: 'start',
     form: 'quote',
     locale: 'en',
-    turnstileToken: 'tok',
     website: '',
     photos: [{ ext: 'jpg', thumb: true }],
   }
@@ -222,8 +221,8 @@ describe('message keys', () => {
   const garbage: unknown[] = [
     undefined, null, 5, 'x', [], {},
     { action: 'nope' }, { form: 'nope' },
-    { action: 'start', form: 5, locale: 5, turnstileToken: '', website: 'x', photos: 'x' },
-    { action: 'start', form: 'quote', locale: 'fr', turnstileToken: 5, website: 5, photos: [{ n: 'a', ext: 'bmp', thumb: 'y' }] },
+    { action: 'start', form: 5, locale: 5, website: 'x', photos: 'x' },
+    { action: 'start', form: 'quote', locale: 'fr', website: 5, photos: [{ n: 'a', ext: 'bmp', thumb: 'y' }] },
     { action: 'more', quoteId: 'nope', submitToken: '', photos: [null] },
     { action: 'more', quoteId: 5, submitToken: 5, photos: [] },
     { form: 'quote', submitToken: '', fields: 'x', photos: 'x' },

@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState, type RefObject } from 'react'
 import type { Locale } from '@/i18n/locales'
 import type { PhotoExt } from '@/lib/photos/types'
 import { MAX_PHOTOS, sessionErrorFor, type SessionError } from '@/lib/photos/plan'
@@ -50,7 +50,7 @@ async function post(body: unknown): Promise<{ status: number; json: unknown }> {
 export function usePhotoUploads(o: {
   form: 'quote' | 'business_account'
   locale: Locale
-  getTurnstileToken: () => Promise<string>
+  honeypot: RefObject<HTMLInputElement | null>
 }) {
   const [photos, setPhotos] = useState<PhotoItem[]>([])
   const [sessionError, setSessionError] = useState<SessionError | null>(null)
@@ -81,20 +81,11 @@ export function usePhotoUploads(o: {
   const makeStart = () =>
     singleFlight(async (): Promise<Session> => {
       if (session.current) return session.current
-      const { form, locale, getTurnstileToken } = optionsRef.current
+      const { form, locale, honeypot } = optionsRef.current
       const gen = generation.current
       const current = () => generation.current === gen
       try {
-        let turnstileToken: string
-        try {
-          // A Turnstile token works once, so every attempt asks for a fresh one. The widget keeps
-          // its own time limit, which waits while a person answers a challenge.
-          turnstileToken = await getTurnstileToken()
-        } catch (e) {
-          if (current()) setSessionError('turnstile')
-          throw e
-        }
-        const { status, json } = await post({ action: 'start', form, locale, turnstileToken, website: '', photos: [] })
+        const { status, json } = await post({ action: 'start', form, locale, website: honeypot.current?.value ?? '', photos: [] })
         if (status !== 200) {
           const e = sessionErrorFor(status, errorOf(json))
           if (e && current()) setSessionError(e)

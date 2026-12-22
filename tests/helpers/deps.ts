@@ -13,11 +13,10 @@ export const testIp = `203.0.113.${randomInt(1, 255)}`
 const ipsUsed = new Set<string>()
 const saltsUsed = new Set<string>()
 
-/** Deps wired to the real database with no Turnstile call, no email and no network. */
+/** Deps wired to the real database with no email and no network. */
 export function testDeps(over: Partial<Deps> = {}): Deps {
   const deps: Deps = {
     db,
-    verifyTurnstile: async () => true,
     email: createMemorySender(),
     // The submit token's age is measured from the row's created_at, which the database sets
     // with the real time, so tests run on the real clock unless they pass their own.

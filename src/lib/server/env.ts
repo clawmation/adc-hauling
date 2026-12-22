@@ -4,7 +4,6 @@ import 'server-only'
 export type EnvName =
   | 'NEXT_PUBLIC_SUPABASE_URL'
   | 'SUPABASE_SECRET_KEY'
-  | 'TURNSTILE_SECRET_KEY'
   | 'EMAIL_TRANSPORT'
   | 'RESEND_API_KEY'
   | 'EMAIL_FROM'

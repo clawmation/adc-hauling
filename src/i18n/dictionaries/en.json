@@ -128,7 +128,6 @@
     "expired": "We couldn’t keep this request open. Add your photos again and send, or call us at {phone}.",
     "blocked": "We couldn’t take this request online. Try again later, or call us at {phone}.",
     "network": "Your request didn’t go through. Check your connection and try again, or call us at {phone}.",
-    "turnstileHint": "Tick the box below so we can take your photos.",
     "call": "Rather talk it through? Call"
   },
   "businessForm": {
@@ -157,8 +156,7 @@
     "waiting": "Still uploading {count} of your photos. You can send once they’re done.",
     "expired": "We couldn’t keep this request open. Add your photos again and send, or call us at {phone}.",
     "blocked": "We couldn’t take this request online. Try again later, or call us at {phone}.",
-    "network": "Your request didn’t go through. Check your connection and try again, or call us at {phone}.",
-    "turnstileHint": "Tick the box below so we can take your request."
+    "network": "Your request didn’t go through. Check your connection and try again, or call us at {phone}."
   },
   "formErrors": {
     "required": "Please fill this in.",
@@ -189,7 +187,7 @@
     "keepHeading": "How long we keep it",
     "keep": {
       "requests": "Requests and photos: 12 months.",
-      "unsent": "Photos from an unsent request: 24 hours.",
+      "unsent": "Photos from an unsent request: 2 days.",
       "sooner": "Sooner, if you ask."
     },
     "whoHeading": "Who handles it for us",
@@ -197,7 +195,6 @@
       "supabase": "Supabase stores your request and photos.",
       "vercel": "Vercel runs this website.",
       "resend": "Resend sends our emails.",
-      "turnstile": "Cloudflare Turnstile checks that a person sent the form.",
       "analytics": "Vercel Analytics counts visits without cookies."
     },
     "deleteHeading": "Ask us to delete it",

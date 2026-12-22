@@ -1,11 +1,11 @@
 'use client'
 
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type FormEvent, type ReactNode } from 'react'
+import { useEffect, useRef, useState, useSyncExternalStore, type FormEvent, type ReactNode } from 'react'
 import { useRouter } from 'next/navigation'
-import { Turnstile } from '@/components/Turnstile'
 import type { Dictionary } from '@/i18n/get-dictionary'
 import { localePath, type Locale } from '@/i18n/locales'
 import { detailsSchema, issuesToFieldErrors, jobSchema, localIsoDate, type MessageKey } from '@/lib/validation/quote'
+import { Honeypot } from './Honeypot'
 import { FieldError } from './FieldError'
 import { PhotoPicker } from './PhotoPicker'
 import { usePhotoUploads } from './usePhotoUploads'
@@ -45,7 +45,6 @@ const STEP2: [FieldKey, string][] = [
 const FIELD_KEYS = new Set<string>([...STEP1, ...STEP2].map(([k]) => k))
 
 const SUBMIT_TIMEOUT_MS = 30_000
-const SITE_KEY = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY ?? ''
 
 const noSubscribe = () => () => {}
 const localToday = () => localIsoDate(new Date())
@@ -99,15 +98,8 @@ export function QuoteForm({
   // the browser's own today; the server's render has no date, so `min` is left off until hydration
   const today = useSyncExternalStore(noSubscribe, localToday, noServerDate)
 
-  const tokenGetter = useRef<(() => Promise<string>) | null>(null)
-  const onTurnstileReady = useCallback((getToken: () => Promise<string>) => {
-    tokenGetter.current = getToken
-  }, [])
-  const getTurnstileToken = useCallback(
-    () => (tokenGetter.current ? tokenGetter.current() : Promise.reject(new Error('turnstile not ready'))),
-    [],
-  )
-  const uploads = usePhotoUploads({ form: 'quote', locale, getTurnstileToken })
+  const honeypot = useRef<HTMLInputElement>(null)
+  const uploads = usePhotoUploads({ form: 'quote', locale, honeypot })
   const { photos, pending, sessionError, resetSession } = uploads
 
   useEffect(() => {
@@ -132,7 +124,7 @@ export function QuoteForm({
     if (step === 2) goTo(1)
   }, [sessionError, resetSession, step])
 
-  const shownAlert: Alert | null = sessionError === 'turnstile' || sessionError === 'rate_limited' ? 'blocked' : alert
+  const shownAlert: Alert | null = sessionError === 'rate_limited' ? 'blocked' : alert
   const failed = photos.filter((p) => p.status === 'failed').length
   const sendDisabled = submitting || pending > 0 || failed > 0
 
@@ -235,6 +227,7 @@ export function QuoteForm({
 
   return (
     <form className="card" id="quote" noValidate onSubmit={onSubmit}>
+      <Honeypot ref={honeypot} />
       <ol className="steps">
         <li aria-current={step === 1 ? 'step' : undefined}>{d.stepJob}</li>
         <li aria-current={step === 2 ? 'step' : undefined}>{d.stepDetails}</li>
@@ -378,7 +371,6 @@ export function QuoteForm({
         </div>
       </div>
       </fieldset>
-      <Turnstile siteKey={SITE_KEY} hint={d.turnstileHint} onReady={onTurnstileReady} />
     </form>
   )
 }

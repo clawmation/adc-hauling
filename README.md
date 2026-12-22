@@ -1,6 +1,6 @@
 # ADC Hauling website
 
-A two-language (English and Vietnamese) marketing site and photo quote form for ADC Hauling, built with Next.js 16 on Vercel and Supabase. Each quote request is saved, and its photos are emailed to the owner. A request that cannot be emailed is flagged for a phone call, not dropped.
+A two-language (English and Vietnamese) marketing site and photo quote form for ADC Hauling, built with Next.js 16 on Vercel and Supabase. Each quote request is saved with its photos. Email is off until it is set up; once it is on, each request is emailed to the owner, and one that cannot be emailed is flagged for a phone call, not dropped.
 
 Setting up the live site is covered in [docs/runbook.md](docs/runbook.md). This file is for working on the code.
 
@@ -8,7 +8,7 @@ Setting up the live site is covered in [docs/runbook.md](docs/runbook.md). This 
 
 There is one Supabase project, and it is the live one. There is no local or development database. So:
 
-- Never run `supabase db reset` or `supabase login`, and never truncate or delete data by hand.
+- Never run `supabase db reset` or `supabase login`, and never truncate a table or delete data in bulk. The only deletion by hand is one request at a time, as the runbook describes.
 - Run the Supabase CLI only through `scripts/supabase.mjs`. It loads `.env.local`, checks that the linked project is the one in `NEXT_PUBLIC_SUPABASE_URL`, and refuses `login`, `logout`, `reset`, `delete`, `rm`, `repair` and `config`.
 - Migrations only add. Never edit a migration that has been pushed.
 
@@ -25,7 +25,7 @@ There is one Supabase project, and it is the live one. There is no local or deve
 
 Emails are not sent in development. They are written as JSON files to `.outbox/`.
 
-Careful: a form sent under `npm run dev` is a real, untagged request in the production database, with its photos, and no test cleanup removes it; if its own send does not finish, the live retry job emails it to the owner. Remove one as in [When a customer asks us to delete their data](docs/runbook.md#when-a-customer-asks-us-to-delete-their-data), folder first, then row.
+Careful: a form sent under `npm run dev` is a real, untagged request in the production database, with its photos, and no test cleanup removes it; once email is on, if its own send does not finish, the live retry job emails it to the owner. Remove one as in [When a customer asks us to delete their data](docs/runbook.md#when-a-customer-asks-us-to-delete-their-data), folder first, then row.
 
 ## Migrations
 
@@ -55,4 +55,4 @@ About the integration and e2e tests:
 
 ## Owner details
 
-The phone number, email, service area and the list of items ADC does not take are in `src/config/site.ts`. Values marked PLACEHOLDER are not confirmed. A production build on Vercel stops while the phone, email, service area or list of items not taken is still a placeholder, or while a production environment variable is missing or still a local test value (`scripts/check-launch.mjs`, run by `npm run build`; it prints variable names, never values). It does nothing in any other environment.
+The phone number, email, service area and the list of items ADC does not take are in `src/config/site.ts`. Values marked PLACEHOLDER are not confirmed. A production build on Vercel stops while the phone, email, service area or list of items not taken is still a placeholder, or while a production environment variable is missing or still a local test value. The email variables count only once `EMAIL_TRANSPORT` is `resend` (`scripts/check-launch.mjs`, run by `npm run build`; it prints variable names, never values). It does nothing in any other environment.

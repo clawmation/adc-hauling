@@ -75,6 +75,8 @@ const STARTS_PER_HOUR = 5
 const HOUR = 3_600_000
 /** Uploads can land until start + 4 h (the last URLs are signed at 2 h and live 2 h); 5 h leaves a margin. */
 const STALE_UPLOAD_MS = 5 * HOUR
+/** A request no send was ever tried for is emailed only this long after it was submitted. */
+const UNTRIED_LIMIT_MS = 24 * HOUR
 const PHOTO_COLUMNS = 'n, path, thumb_path, width, height, bytes'
 /** Postgres invalid_text_representation, e.g. an id that is not a uuid. */
 const INVALID_TEXT = '22P02'
@@ -290,7 +292,9 @@ export async function failExhausted(db: SupabaseClient, now: Date, scope: RowSco
 
 /**
  * Ids of at most `limit` `new` requests submitted before the cutoff and by `now`, oldest first,
- * so a request submitted in the future is never listed. The live scope skips test rows.
+ * so a request submitted in the future is never listed. One never tried within a day of being
+ * submitted arrived while email was off, and is left alone, so turning email on doesn't send
+ * customers old confirmations. The live scope skips test rows.
  */
 export async function listDueForNotify(
   db: SupabaseClient,
@@ -305,7 +309,8 @@ export async function listDueForNotify(
       .select('id')
       .eq('status', 'new')
       .lt('submitted_at', submittedBefore.toISOString())
-      .lte('submitted_at', now.toISOString()),
+      .lte('submitted_at', now.toISOString())
+      .or(`notify_attempts.gt.0,submitted_at.gte."${new Date(now.getTime() - UNTRIED_LIMIT_MS).toISOString()}"`),
     scope,
     true,
   )

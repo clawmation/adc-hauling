@@ -4,7 +4,6 @@ import { getDeps } from '@/lib/server/deps'
 const env = {
   NEXT_PUBLIC_SUPABASE_URL: 'https://example.supabase.co',
   SUPABASE_SECRET_KEY: 'unit-test-secret',
-  TURNSTILE_SECRET_KEY: 'unit-turnstile-secret',
   IP_HASH_SALT: 'unit-salt',
   OWNER_EMAIL: 'owner@example.com',
   EMAIL_FROM: 'ADC Hauling <quotes@example.com>',
@@ -42,19 +41,20 @@ test('an empty HEARTBEAT_URL turns pings off', () => {
 })
 
 test('getDeps refuses to start without a required setting, naming it but not a value', () => {
-  stubEnv({ TURNSTILE_SECRET_KEY: '' })
-  expect(() => getDeps()).toThrow('Missing environment variable TURNSTILE_SECRET_KEY')
+  stubEnv({ IP_HASH_SALT: '' })
+  expect(() => getDeps()).toThrow('Missing environment variable IP_HASH_SALT')
 })
 
-test('Turnstile is checked with TURNSTILE_SECRET_KEY', async () => {
-  stubEnv()
-  const bodies: string[] = []
-  vi.stubGlobal('fetch', async (_url: unknown, init?: RequestInit) => {
-    bodies.push(String(init?.body))
-    return Response.json({ success: true })
-  })
-  expect(await getDeps().verifyTurnstile('tok', '203.0.113.9')).toBe(true)
-  expect(new URLSearchParams(bodies[0]).get('secret')).toBe('unit-turnstile-secret')
+test('in production, unset EMAIL_TRANSPORT turns email off and needs no email settings', () => {
+  stubEnv({ VERCEL_ENV: 'production', EMAIL_TRANSPORT: '', OWNER_EMAIL: '', EMAIL_FROM: '' })
+  expect(getDeps().email).toBeNull()
+})
+
+test('with email on, the owner inbox and the sender are required', () => {
+  for (const name of ['OWNER_EMAIL', 'EMAIL_FROM'] as const) {
+    stubEnv({ [name]: '' })
+    expect(() => getDeps()).toThrow(`Missing environment variable ${name}`)
+  }
 })
 
 test('getDeps refuses EMAIL_TRANSPORT=resend without RESEND_API_KEY, naming it', () => {
@@ -68,7 +68,7 @@ test('getDeps sends email through Resend when EMAIL_TRANSPORT=resend', async () 
   vi.stubEnv('RESEND_BASE_URL', 'http://127.0.0.1:9')
   const urls: string[] = []
   vi.stubGlobal('fetch', async (url: string) => (urls.push(url), Response.json({ id: 'email-id' })))
-  const result = await getDeps().email.send({
+  const result = await getDeps().email!.send({
     to: 'owner@example.com',
     from: 'ADC Hauling <quotes@example.com>',
     subject: 's',

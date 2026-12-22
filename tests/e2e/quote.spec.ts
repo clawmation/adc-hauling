@@ -51,8 +51,6 @@ for (const lang of ['en', 'vi'] as const)
     await page.getByLabel(t.quote.phone, { exact: true }).fill('(555) 555-0100')
     await page.getByRole('textbox', { name: t.quote.email }).fill('lan@example.com')
     await expect(page.getByRole('button', { name: t.quote.send })).toBeEnabled({ timeout: 60_000 })
-    // Turnstile's script is on the page once
-    await expect(page.locator('script[src^="https://challenges.cloudflare.com/turnstile/"]')).toHaveCount(1)
     await page.getByRole('button', { name: t.quote.send }).click()
     await expect(page).toHaveURL(`${prefix[lang]}/quote/sent`)
     await expect(page.locator('h1')).toHaveText(t.sent.heading)
@@ -283,7 +281,7 @@ test('cleanup finds a request whose start the test never saw', async ({ request 
   // mid-flight. Cleanup must still find it, by this run's test-IP hash, and delete it.
   const res = await request.post('/api/quotes', {
     headers: { 'x-forwarded-for': testIp(test.info().parallelIndex) },
-    data: { action: 'start', form: 'quote', locale: 'en', turnstileToken: 'XXXX.DUMMY.TOKEN.XXXX', website: '', photos: [] },
+    data: { action: 'start', form: 'quote', locale: 'en', website: '', photos: [] },
   })
   expect(res.status()).toBe(200)
   const { quoteId } = (await res.json()) as { quoteId: string }

@@ -56,6 +56,20 @@ for (const lang of ['en', 'vi'] as const)
     expect(count).toBe(0)
   })
 
+test('a request with the hidden bot field filled in is refused', async ({ page }) => {
+  const t = en.businessForm
+  const ids = await open(page)
+  await fillAll(page, 'en')
+  const trap = page.locator('input[name="website"]')
+  await expect(trap).not.toBeInViewport()
+  await trap.evaluate((el: HTMLInputElement) => { el.value = 'https://spam.example' })
+  const refused = page.waitForResponse((r) => r.url().endsWith('/api/quotes'))
+  await page.getByRole('button', { name: t.send }).click()
+  expect((await refused).status()).toBe(400)
+  await expect(page.locator('.form-alert')).toBeVisible()
+  expect(ids).toHaveLength(0)
+})
+
 test('business account with one photo', async ({ page }) => {
   const t = en.businessForm
   const ids = await open(page)

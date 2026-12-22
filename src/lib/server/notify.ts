@@ -43,10 +43,12 @@ const lastError = (code: string, message: string) =>
 /**
  * Takes one send attempt on a `new` request: the owner's email, then the customer's when they
  * gave an address. Each email is sent only if no earlier attempt sent it, and is recorded as
- * sent before the next step. `skipped` when the request is not `new`, has used every attempt,
+ * sent before the next step. `skipped` when email is off, or the request is not `new`, has used every attempt,
  * or another sender holds it; `retry` or `failed` when this attempt failed.
  */
 export async function notifyQuote(id: string, deps: Deps): Promise<NotifyResult> {
+  const sender = deps.email
+  if (!sender) return 'skipped'
   const q = await claimForNotify(deps.db, id, deps.now())
   if (!q) return 'skipped'
 
@@ -66,7 +68,7 @@ export async function notifyQuote(id: string, deps: Deps): Promise<NotifyResult>
       } catch (err) {
         return await fail(lastError('sign', err instanceof Error ? err.message : String(err)))
       }
-      const sent = await deps.email.send(renderOwnerEmail(q, photos, { from: deps.emailFrom, to: deps.ownerEmail }))
+      const sent = await sender.send(renderOwnerEmail(q, photos, { from: deps.emailFrom, to: deps.ownerEmail }))
       if (!sent.ok) return await fail(lastError('owner_email', sent.error))
       if (!(await markEmailSent(deps.db, id, 'owner', deps.now()))) return await storedOutcome(deps.db, id)
     }
@@ -75,7 +77,7 @@ export async function notifyQuote(id: string, deps: Deps): Promise<NotifyResult>
       const t = (await getDictionary(q.locale)).email
       const email = renderCustomerEmail(q, t, { from: deps.emailFrom, replyTo: deps.ownerEmail, phone: site.phone })
       if (email) {
-        const sent = await deps.email.send(email)
+        const sent = await sender.send(email)
         if (!sent.ok) return await fail(lastError('customer_email', sent.error))
         if (!(await markEmailSent(deps.db, id, 'customer', deps.now()))) return await storedOutcome(deps.db, id)
       }

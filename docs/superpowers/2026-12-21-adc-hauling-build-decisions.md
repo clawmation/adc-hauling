@@ -173,3 +173,13 @@ Small issues task reviewers set aside. The final review triaged them; the ones i
 - Final review: minor (deferred): Playwright e2e and design lint run against prod; phone header hides Business/Residential/Contact and 32 px language link come from the approved mockup (client's call); no CSP/security headers; no alert on 5xx start/submit; IPv6 /64 rate-limit rotation (accepted L134).
 - Final: minor (deferred): Turnstile script loaded without window.turnstile keeps a rejected promise for the page's life (out of fix diff).
 - Final: minor (deferred): a start from before resetSession can spend the shared Turnstile token and leave an orphan row; existing shared-token design.
+
+## Changes after the build (2026-12-22, asked for by the client)
+
+These replace the matching parts of the spec, the plan and the rulings above.
+
+- Cloudflare Turnstile is removed. The limit of 5 starts an hour per IP address stays. Both forms now have a real hidden `website` field; before, the server checked for one that no form had. Parked items R1 and R2 no longer apply.
+- Email is off in production until `EMAIL_TRANSPORT=resend` is set. The launch check asks for the email and Healthchecks variables only then, and compares the value untrimmed (parked item R4).
+- A request no send was tried for is emailed only within 24 hours of being submitted.
+- The site deploys on Vercel Hobby until the client upgrades: `vercel.json` has only the cleanup job, once a day, and the privacy page says 2 days for unsent photos. The client was told that Hobby is for non-commercial use.
+- The README now agrees with itself on deleting data (parked item R6).

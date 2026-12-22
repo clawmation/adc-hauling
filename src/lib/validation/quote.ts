@@ -195,7 +195,6 @@ export const startRequestSchema = z.discriminatedUnion('action', [
     action: z.literal('start', REQ),
     form: z.enum(['quote', 'business_account'], REQ),
     locale: z.enum(locales, REQ),
-    turnstileToken: z.string(REQ).min(1, REQ),
     website: z.literal('', REQ),
     photos: photoList(photoRequestSchema, 0),
   }, REQ),

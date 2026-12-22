@@ -25,25 +25,12 @@ const REQUIRED = [
   'NEXT_PUBLIC_SUPABASE_URL',
   'NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY',
   'SUPABASE_SECRET_KEY',
-  'NEXT_PUBLIC_TURNSTILE_SITE_KEY',
-  'TURNSTILE_SECRET_KEY',
-  'RESEND_API_KEY',
   'CRON_SECRET',
   'IP_HASH_SALT',
-  'HEARTBEAT_URL',
 ]
 
-/** Cloudflare's published Turnstile test keys (developers.cloudflare.com/turnstile/troubleshooting/testing/). */
-const TURNSTILE_TEST_KEYS = new Set([
-  '1x00000000000000000000AA',
-  '2x00000000000000000000AB',
-  '1x00000000000000000000BB',
-  '2x00000000000000000000BB',
-  '3x00000000000000000000FF',
-  '1x0000000000000000000000000000000AA',
-  '2x0000000000000000000000000000000AA',
-  '3x0000000000000000000000000000000AA',
-])
+/** Also needed once email is on (EMAIL_TRANSPORT=resend). */
+const REQUIRED_FOR_EMAIL = ['RESEND_API_KEY', 'HEARTBEAT_URL']
 
 const LOCAL_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]'])
 const EXAMPLE_DOMAIN = /@([\w-]+\.)*example\.com\b/i
@@ -67,11 +54,11 @@ export function findSettingProblems(env) {
   else if (url?.protocol !== 'https:') problems.push('NEXT_PUBLIC_SITE_URL: not an https:// address')
   else if (LOCAL_HOSTS.has(url.hostname)) problems.push('NEXT_PUBLIC_SITE_URL: points at this computer (localhost), not the live domain')
 
-  if (value('EMAIL_TRANSPORT') !== 'resend') problems.push('EMAIL_TRANSPORT: must be resend')
+  // Compared untrimmed, as the site itself reads it.
+  if (!env.EMAIL_TRANSPORT) return problems
+  if (env.EMAIL_TRANSPORT !== 'resend') return [...problems, 'EMAIL_TRANSPORT: must be exactly resend, or left out while email is off']
 
-  for (const name of ['NEXT_PUBLIC_TURNSTILE_SITE_KEY', 'TURNSTILE_SECRET_KEY'])
-    if (TURNSTILE_TEST_KEYS.has(value(name))) problems.push(`${name}: one of Cloudflare's test keys, not the real widget's key`)
-
+  for (const name of REQUIRED_FOR_EMAIL) if (!value(name)) problems.push(`${name}: missing or empty`)
   for (const name of ['EMAIL_FROM', 'OWNER_EMAIL']) {
     if (!value(name)) problems.push(`${name}: missing or empty`)
     else if (EXAMPLE_DOMAIN.test(value(name))) problems.push(`${name}: uses example.com`)
@@ -79,10 +66,29 @@ export function findSettingProblems(env) {
   return problems
 }
 
+/**
+ * What is wrong between email and its retry job in vercel.json on a production deploy, or null.
+ * Email without the job would never retry or report a failed send. The job without email means
+ * email was turned off by accident, and nobody would hear about new requests.
+ * @param {Record<string, string | undefined>} env
+ * @param {{ crons?: { path: string }[] }} vercel
+ * @returns {string | null}
+ */
+export function findRetryJobProblem(env, vercel) {
+  if (env.VERCEL_ENV !== 'production') return null
+  const hasJob = Boolean(vercel.crons?.some((c) => c.path === '/api/cron/notify'))
+  if (env.EMAIL_TRANSPORT === 'resend' && !hasJob)
+    return 'Email is on, but vercel.json has no /api/cron/notify job to retry failed sends. Add it, commit, and deploy again.'
+  if (!env.EMAIL_TRANSPORT && hasJob)
+    return 'vercel.json has the /api/cron/notify job, but EMAIL_TRANSPORT is not set, so nobody would be emailed. Set it to resend, or remove the job to keep email off.'
+  return null
+}
+
 if (process.argv[1] === fileURLToPath(import.meta.url) && process.env.VERCEL_ENV === 'production') {
   const placeholders = findPlaceholders(readFileSync(new URL('../src/config/site.ts', import.meta.url), 'utf8'))
   const settings = findSettingProblems(process.env)
-  if (placeholders.length > 0 || settings.length > 0) {
+  const retryJob = findRetryJobProblem(process.env, JSON.parse(readFileSync(new URL('../vercel.json', import.meta.url), 'utf8')))
+  if (placeholders.length > 0 || settings.length > 0 || retryJob) {
     const list = (items) => items.map((f) => `  - ${f}`).join('\n')
     console.error(
       'Launch check failed.\n' +
@@ -94,8 +100,11 @@ if (process.argv[1] === fileURLToPath(import.meta.url) && process.env.VERCEL_ENV
           ? `Production environment variables to fix (Vercel, Settings, Environment Variables, Production):\n${list(settings)}\n` +
             'Fix them, then redeploy.\n'
           : '') +
+        (retryJob ? `${retryJob}\n` : '') +
         'See docs/runbook.md.',
     )
     process.exit(1)
   }
+  if (!process.env.EMAIL_TRANSPORT)
+    console.warn('Email is off: quote requests are saved in Supabase, and nobody is emailed. Check quote_requests every day. See docs/runbook.md.')
 }

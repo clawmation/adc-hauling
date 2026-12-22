@@ -76,6 +76,12 @@ function clocked(email: Deps['email']) {
 
 const keys = (sender: MemorySender, which: 'tried' | 'sent' = 'tried') => sender[which].map((e) => e.idempotencyKey)
 
+test('while email is off, the request stays new and no attempt is counted', async () => {
+  const id = await submittedQuote()
+  expect(await notifyQuote(id, testDeps({ email: null }))).toBe('skipped')
+  expect(await getQuote(db, id)).toMatchObject({ status: 'new', notifyAttempts: 0 })
+})
+
 test('notified after both emails send', async () => {
   const sender = createMemorySender()
   const { deps } = clocked(sender)

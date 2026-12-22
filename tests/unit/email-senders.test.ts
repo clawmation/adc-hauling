@@ -155,7 +155,7 @@ async function sendsTo(): Promise<'resend' | 'outbox'> {
   const urls: string[] = []
   vi.stubGlobal('fetch', async (url: string) => (urls.push(url), Response.json({ id: 'email-id' })))
   const key = `unit-${Date.now()}-${Math.random().toString(16).slice(2)}`
-  expect(await createEmailSender().send({ ...email, idempotencyKey: key })).toEqual({ ok: true })
+  expect(await createEmailSender()!.send({ ...email, idempotencyKey: key })).toEqual({ ok: true })
   const written = existsSync('.outbox') ? (await readdir('.outbox')).filter((f) => f.endsWith(`-${key}.json`)) : []
   for (const f of written) await rm(path.join('.outbox', f))
   if (urls.length === 1 && urls[0] === 'http://127.0.0.1:9/emails' && written.length === 0) return 'resend'
@@ -188,8 +188,8 @@ test('a mistyped EMAIL_TRANSPORT is refused, naming the variable but not its val
 })
 
 test('in production only EMAIL_TRANSPORT=resend is accepted', () => {
-  for (const EMAIL_TRANSPORT of ['outbox', '', 'Resend']) {
+  for (const EMAIL_TRANSPORT of ['outbox', 'Resend']) {
     transportEnv({ EMAIL_TRANSPORT, VERCEL_ENV: 'production', RESEND_API_KEY: FAKE_KEY })
-    expect(() => createEmailSender()).toThrow(/^EMAIL_TRANSPORT must be resend in production$/)
+    expect(() => createEmailSender()).toThrow(/^EMAIL_TRANSPORT must be resend in production, or unset while email is off$/)
   }
 })

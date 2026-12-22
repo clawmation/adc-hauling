@@ -72,7 +72,7 @@ export async function startAndUpload(
 ): Promise<{ quoteId: string; submitToken: string; uploads: UploadTarget[] }> {
   const photos = Array.from({ length: count }, () => ({ ext: 'jpg', thumb: true }))
   const res = await handleStartQuote(
-    post({ action: 'start', form, locale: 'en', turnstileToken: 't', website: '', photos }),
+    post({ action: 'start', form, locale: 'en', website: '', photos }),
     startDeps,
   )
   expect(res.status).toBe(200)

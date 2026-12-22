@@ -24,7 +24,6 @@ export function inTime(createdAt: string, now: Date): boolean {
 
 const ERROR_STATUS = {
   invalid: 400,
-  turnstile: 403,
   rate_limited: 429,
   token: 401,
   expired: 410,
@@ -60,10 +59,8 @@ export async function handleStartQuote(req: Request, deps: Deps): Promise<Respon
   const input = parsed.data
 
   if (input.action === 'start') {
-    const ip = clientIp(req.headers)
-    const ipHash = hashIp(ip, deps.ipSalt)
+    const ipHash = hashIp(clientIp(req.headers), deps.ipSalt)
     if (!(await hitRateLimit(deps.db, ipHash, deps.now()))) return fail('rate_limited')
-    if (!(await deps.verifyTurnstile(input.turnstileToken, ip))) return fail('turnstile')
     const { token, hash } = newSubmitToken()
     const kind = input.form === 'quote' ? 'home' : 'business_account'
     const { id } = await createQuote(deps.db, { locale: input.locale, kind, tokenHash: hash, ipHash })

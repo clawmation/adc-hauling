@@ -331,12 +331,24 @@ test('listDueForNotify returns new rows of its scope submitted before the cutoff
   }
 })
 
+test('listDueForNotify leaves out a request never tried within a day, but keeps one that was', async () => {
+  const now = new Date('2000-01-03T00:00:00Z')
+  const untried = await submittedWithAttempts(0, { submittedAt: plus(now, -25 * 60 * MINUTE) })
+  const tried = await submittedWithAttempts(1, { submittedAt: plus(now, -25 * 60 * MINUTE) })
+  const sameDay = await submittedWithAttempts(0, { submittedAt: plus(now, -23 * 60 * MINUTE) })
+  try {
+    expect(await listDueForNotify(db, now, now, mine, 10)).toEqual([tried, sameDay])
+  } finally {
+    for (const id of [untried, tried, sameDay]) await quarantine(id)
+  }
+})
+
 test('listDueForNotify in the live scope skips test rows and keeps rows with no ip hash', async () => {
-  // Both rows are submitted in 2999, so the production cron never sees them; the test passes a time in 2999.
-  const now = new Date('2999-06-01T00:00:00Z')
+  // Both rows are submitted in 2999, so the production cron never sees them; the test passes a time later that day.
+  const now = new Date('2999-01-01T12:00:00Z')
   const testRow = await submittedWithAttempts(0)
   const noHash = await submittedWithAttempts(0)
-  // Created in 2000, so if this run is killed below, the hourly cleanup deletes the row.
+  // Created in 2000, so if this run is killed below, the daily cleanup deletes the row.
   await backdate(noHash, new Date('2000-01-01T00:00:00Z'))
   await db.from('quote_requests').update({ ip_hash: null }).eq('id', noHash).throwOnError()
   let ids: string[]
