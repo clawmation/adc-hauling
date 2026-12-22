@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Photo styles for the home page: ADC Hauling</title>
+<meta name="description" content="Three ways to show the business and home photos on the ADC Hauling home page.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@200..600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="mockup.css">
+<style>
+  .opt{padding:var(--s8) 0;border-top:1px solid var(--line)}
+  .opt:first-of-type{border-top:0}
+  .opt-head{margin:0 0 var(--s6)}
+  .opt-head h1{margin:0;font:400 28px/1.2 var(--sans);letter-spacing:-.03em}
+  .opt-head p{margin:var(--s2) 0 0;color:var(--muted);font-size:17px;max-width:640px}
+
+  .who-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:var(--s8)}
+  .door{display:flex;flex-direction:column}
+  .ph{margin-bottom:calc(-1 * var(--s4))}
+  .ph img{display:block;width:100%;height:auto;aspect-ratio:3/2;object-fit:cover}
+  .door h2{margin:0;font:200 40px/1.1 var(--sans);letter-spacing:-.04em}
+  .door .for{margin:var(--s3) 0 var(--s5);font-size:18px;color:var(--muted)}
+  .door ul{list-style:none;margin:0;padding:0}
+  .door li{padding:var(--s4) 0;border-top:1px solid var(--line);font-size:18px}
+  .door li:last-child{border-bottom:1px solid var(--line)}
+
+  /* A: crisp photo, bottom fades into the heading */
+  .v-a .ph{-webkit-mask-image:linear-gradient(to bottom,#000 55%,transparent 100%);mask-image:linear-gradient(to bottom,#000 55%,transparent 100%)}
+
+  /* B: thin soft edge all round */
+  .v-b .ph{
+    -webkit-mask-image:linear-gradient(to right,transparent 0,#000 6%,#000 94%,transparent 100%),linear-gradient(to bottom,transparent 0,#000 6%,#000 70%,transparent 100%);
+    -webkit-mask-composite:source-in;
+    mask-image:linear-gradient(to right,transparent 0,#000 6%,#000 94%,transparent 100%),linear-gradient(to bottom,transparent 0,#000 6%,#000 70%,transparent 100%);
+    mask-composite:intersect}
+
+  /* C: blue tint like the hero, bottom fades */
+  .v-c .ph{background:var(--sea);-webkit-mask-image:linear-gradient(to bottom,#000 55%,transparent 100%);mask-image:linear-gradient(to bottom,#000 55%,transparent 100%)}
+  .v-c .ph img{mix-blend-mode:luminosity;opacity:.92}
+
+  @media (max-width:980px){
+    .who-grid{grid-template-columns:minmax(0,1fr);gap:56px}
+    .door h2{font-size:32px}
+  }
+</style>
+</head>
+<body>
+<main class="wrap">
+
+<section class="opt v-a">
+  <div class="opt-head">
+    <h1>A. Fade at the bottom only (my pick)</h1>
+    <p>The photo stays sharp on the top and sides and fades into the heading below it, so there's no box around it.</p>
+  </div>
+  <div class="who-grid">
+    <article class="door"><div class="ph"><img src="https://images.unsplash.com/photo-1634586648651-f1fb9ec10d90?w=1200&q=70&auto=format" width="1200" height="800" alt="A room stripped down during a renovation"></div><h2>For businesses</h2><p class="for">Contractors, property managers and commercial sites.</p><ul><li>Construction and renovation debris</li><li>Unit turnovers and building cleanouts</li></ul></article>
+    <article class="door"><div class="ph"><img src="https://images.unsplash.com/photo-1722927621756-6030e4191867?w=1200&q=70&auto=format" width="1200" height="800" alt="Old furniture piled up outside a garage"></div><h2>For homes</h2><p class="for">One-time pickups for homeowners and renters.</p><ul><li>Furniture and mattresses</li><li>Appliances</li></ul></article>
+  </div>
+</section>
+
+<section class="opt v-b">
+  <div class="opt-head">
+    <h1>B. Thin soft edge all round</h1>
+    <p>The same idea as the last version, turned down: only a narrow band at each edge fades, and the bottom fades a little more.</p>
+  </div>
+  <div class="who-grid">
+    <article class="door"><div class="ph"><img src="https://images.unsplash.com/photo-1634586648651-f1fb9ec10d90?w=1200&q=70&auto=format" width="1200" height="800" alt="A room stripped down during a renovation"></div><h2>For businesses</h2><p class="for">Contractors, property managers and commercial sites.</p><ul><li>Construction and renovation debris</li><li>Unit turnovers and building cleanouts</li></ul></article>
+    <article class="door"><div class="ph"><img src="https://images.unsplash.com/photo-1722927621756-6030e4191867?w=1200&q=70&auto=format" width="1200" height="800" alt="Old furniture piled up outside a garage"></div><h2>For homes</h2><p class="for">One-time pickups for homeowners and renters.</p><ul><li>Furniture and mattresses</li><li>Appliances</li></ul></article>
+  </div>
+</section>
+
+<section class="opt v-c">
+  <div class="opt-head">
+    <h1>C. Blue tint, fade at the bottom</h1>
+    <p>Like A, but the photos take on the navy of the top of the page, so they match the hero and the logo colors.</p>
+  </div>
+  <div class="who-grid">
+    <article class="door"><div class="ph"><img src="https://images.unsplash.com/photo-1634586648651-f1fb9ec10d90?w=1200&q=70&auto=format" width="1200" height="800" alt="A room stripped down during a renovation"></div><h2>For businesses</h2><p class="for">Contractors, property managers and commercial sites.</p><ul><li>Construction and renovation debris</li><li>Unit turnovers and building cleanouts</li></ul></article>
+    <article class="door"><div class="ph"><img src="https://images.unsplash.com/photo-1722927621756-6030e4191867?w=1200&q=70&auto=format" width="1200" height="800" alt="Old furniture piled up outside a garage"></div><h2>For homes</h2><p class="for">One-time pickups for homeowners and renters.</p><ul><li>Furniture and mattresses</li><li>Appliances</li></ul></article>
+  </div>
+</section>
+
+</main>
+</body>
+</html>

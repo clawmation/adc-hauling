@@ -1,0 +1,412 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ADC Hauling — style directions</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&family=JetBrains+Mono:wght@500;700&family=Inter+Tight:wght@200..700&family=Roboto+Mono:wght@400;500&family=Manrope:wght@500..800&family=Inter:wght@400..700&display=swap" rel="stylesheet">
+<style>
+  *,*::before,*::after{box-sizing:border-box}
+  body{margin:0;background:#d9d9d6;color:#161616;font:15px/1.5 Inter,system-ui,sans-serif}
+  .page{max-width:1280px;margin:0 auto;padding:48px 24px 96px}
+  .intro h1{font:700 28px/1.2 Inter,sans-serif;margin:0 0 8px}
+  .intro p{margin:0 0 6px;max-width:760px;color:#3a3a3a}
+  .opt-label{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap;margin:64px 0 14px}
+  .opt-label .tag{font:700 13px/1 Inter,sans-serif;background:#161616;color:#fff;padding:6px 10px;border-radius:3px}
+  .opt-label h2{font:700 22px/1.2 Inter,sans-serif;margin:0}
+  .opt-label .src{color:#555;font-size:14px}
+  .opt-desc{margin:0 0 16px;color:#333;max-width:820px}
+  .specs{display:flex;gap:28px;flex-wrap:wrap;align-items:flex-start;margin-top:14px;padding:16px 18px;background:#f4f4f2;border-radius:6px}
+  .sw{display:flex;gap:6px;flex-wrap:wrap}
+  .sw span{display:flex;flex-direction:column;font:500 11px/1.3 "Roboto Mono",monospace;color:#333}
+  .sw i{display:block;width:52px;height:36px;border-radius:4px;border:1px solid rgba(0,0,0,.12);margin-bottom:4px}
+  .specs dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:3px 12px;font-size:13px}
+  .specs dt{color:#666}.specs dd{margin:0}
+
+  /* ---------- shared frame structure ---------- */
+  .frame{border-radius:8px;overflow:hidden;box-shadow:0 2px 24px rgba(0,0,0,.18);background:var(--bg);color:var(--ink);font-family:var(--body)}
+  .hdr{display:flex;align-items:center;gap:28px;padding:0 28px;height:64px}
+  .logo{display:flex;align-items:center;gap:8px;text-decoration:none;color:inherit}
+  .nav{display:flex;gap:26px;margin-right:auto}
+  .nav a{color:inherit;text-decoration:none}
+  .phone{display:flex;align-items:center;gap:8px;white-space:nowrap}
+  .phone svg{width:16px;height:16px}
+  .btn{display:inline-flex;align-items:center;gap:10px;text-decoration:none;cursor:pointer;border:1px solid transparent;white-space:nowrap}
+  .hero{display:grid;grid-template-columns:1.1fr .9fr;gap:48px;align-items:center;padding:72px 56px 80px;position:relative}
+  .hero h1{margin:0}
+  .hero .sub{margin:22px 0 32px;max-width:520px}
+  .hero .ctas{display:flex;gap:14px;flex-wrap:wrap;align-items:center}
+  .quote{padding:24px}
+  .quote h3{margin:0 0 4px}
+  .quote .lede{margin:0 0 16px}
+  .drop{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;text-align:center;padding:18px 12px}
+  .drop svg{width:26px;height:26px}
+  .thumbs{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:12px 0 14px}
+  .thumb{aspect-ratio:1;display:flex;align-items:flex-end;padding:6px;position:relative;overflow:hidden}
+  .thumb small{position:relative;z-index:1}
+  .thumb.add{align-items:center;justify-content:center}
+  .fields{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .fields .full{grid-column:1/-1}
+  .field{display:flex;flex-direction:column;gap:5px}
+  .field input,.field select,.field textarea{font:inherit;width:100%}
+  .field textarea{resize:none;height:58px}
+  .quote .submit{width:100%;justify-content:center;margin-top:14px}
+  .quote .fine{margin:10px 0 0;text-align:center}
+  .doors{display:grid;grid-template-columns:1fr 1fr;gap:20px;padding:56px}
+  .door{padding:32px;display:flex;flex-direction:column;gap:14px}
+  .door h4{margin:0}
+  .door ul{margin:0;padding:0;list-style:none;display:grid;gap:8px}
+  .door li{display:flex;gap:10px;align-items:baseline}
+  .door .go{margin-top:auto;padding-top:8px}
+  .trust{display:grid;grid-template-columns:repeat(4,1fr);gap:0;padding:0 56px 56px}
+  .trust div{padding:18px 20px}
+
+  /* ---------- A · Rugged (measured: samsara.com) ---------- */
+  .a{--bg:#f5f4f1;--surface:#eae8e3;--surface2:#e0ddd5;--ink:#1c1917;--dark:#1c1917;--dark2:#221f1b;--dark3:#403d37;--muted:#716f67;--muted2:#9c9890;--line:#ccc9c1;--accent:#feae0f;
+     --body:"Archivo",system-ui,sans-serif;--mono:"JetBrains Mono",monospace}
+  .a .top{background:var(--dark);color:#fff;text-align:center;font:500 13px/1 var(--body);padding:11px}
+  .a .herowrap{background:
+      linear-gradient(rgba(28,25,23,.55),rgba(28,25,23,.92)),
+      repeating-linear-gradient(135deg,#2a2622 0 22px,#25221e 22px 44px);
+      padding:16px 16px 0}
+  .a .hdr{background:var(--bg);border-radius:4px;font:500 14px/1 var(--body);letter-spacing:-.01em}
+  .a .logo b{background:var(--accent);color:var(--dark);font:900 15px/1 var(--body);font-stretch:125%;padding:6px 7px;border-radius:2px}
+  .a .logo span{font:800 17px/1 var(--body);font-stretch:125%;letter-spacing:.02em}
+  .a .btn{border-radius:2px;font:700 14px/1 var(--body);padding:0 16px;height:40px}
+  .a .btn-out{border-color:var(--dark);color:var(--dark)}
+  .a .btn-out:hover{background:var(--dark);color:#fff}
+  .a .btn-amber{background:var(--accent);color:var(--dark);height:48px;padding:0 22px;font-size:16px}
+  .a .btn-amber:hover{background:#e89c00}
+  .a .btn-ghost{border-color:#fff;color:#fff;height:48px;padding:0 22px;font-size:16px}
+  .a .btn-ghost:hover{background:#fff;color:var(--dark)}
+  .a .hero{color:#fff;padding:80px 40px 88px}
+  .a .kicker{font:700 12px/1.5 var(--mono);letter-spacing:.167em;text-transform:uppercase;color:var(--accent);margin:0 0 18px}
+  .a .hero h1{font:900 54px/.98 var(--body);font-stretch:125%;text-transform:uppercase;letter-spacing:-.005em}
+  .a .hero .sub{font:500 20px/1.4 var(--body);color:#e0ddd5}
+  .a .quote{background:var(--bg);color:var(--ink);border-radius:4px;border-top:4px solid var(--accent)}
+  .a .quote h3{font:800 20px/1.2 var(--body);font-stretch:112%;text-transform:uppercase}
+  .a .quote .lede{color:var(--muted);font-size:14px}
+  .a .drop{border:1px dashed var(--muted2);background:#fff;border-radius:4px;font-size:14px}
+  .a .drop small{color:var(--muted);font:500 11px/1.4 var(--mono);text-transform:uppercase;letter-spacing:.08em}
+  .a .thumb{background:var(--surface2);border-radius:4px;font:500 10px/1 var(--mono);text-transform:uppercase;color:var(--dark3)}
+  .a .thumb.add{border:1px dashed var(--muted2);background:transparent;font-size:20px}
+  .a .field label{font:700 11px/1 var(--mono);text-transform:uppercase;letter-spacing:.1em;color:var(--dark3)}
+  .a .field input,.a .field select,.a .field textarea{background:#fff;border:1px solid var(--line);border-radius:2px;padding:10px 12px;font-size:14px;color:var(--ink)}
+  .a .quote .submit{background:var(--dark);color:#fff;height:48px;font-size:15px}
+  .a .quote .submit:hover{background:var(--dark3)}
+  .a .fine{color:var(--muted);font-size:12px}
+  .a .doors{background:var(--bg)}
+  .a .door{background:var(--surface);border-radius:4px}
+  .a .door .label{font:700 12px/1.5 var(--mono);letter-spacing:.167em;text-transform:uppercase;color:var(--muted)}
+  .a .door h4{font:800 30px/1.05 var(--body);font-stretch:118%;text-transform:uppercase}
+  .a .door li::before{content:"";width:8px;height:8px;background:var(--accent);flex:none;transform:translateY(-1px)}
+  .a .door.dark{background:var(--dark);color:#fff}
+  .a .door.dark .label{color:var(--muted2)}
+  .a .door .go{font:700 16px/1 var(--body);color:inherit;text-decoration:none;border-bottom:2px solid var(--accent);align-self:flex-start;padding-bottom:6px}
+  .a .trust{background:var(--bg)}
+  .a .trust div{border-top:1px solid var(--line)}
+  .a .trust b{display:block;font:700 12px/1.5 var(--mono);letter-spacing:.12em;text-transform:uppercase;margin-bottom:6px}
+  .a .trust span{color:var(--muted);font-size:14px}
+
+  /* ---------- B · Refined (measured: flexport.com) ---------- */
+  .b{--bg:#ffffff;--ink:#000000;--navy:#000304;--navy2:#020e16;--indigo:#3048df;--indigoHover:#182a9c;--indigo2:#566ae5;--panel:#eaf1f6;--line:#dae3f3;--line2:#c5d2e7;--muted:#595959;
+     --body:"Inter Tight",system-ui,sans-serif;--mono:"Roboto Mono",monospace}
+  .b .top{background:var(--navy);color:#fff;display:flex;justify-content:space-between;padding:12px 28px;font:400 13px/1 var(--mono);letter-spacing:.05em;text-transform:uppercase}
+  .b .top i{display:inline-block;width:7px;height:7px;background:#45dabe;margin-right:8px;vertical-align:1px}
+  .b .herowrap{background:linear-gradient(rgba(2,14,22,.5),rgba(2,14,22,.15) 40%,rgba(2,14,22,0) 60%),linear-gradient(rgb(170,181,236) 0%,rgb(125,140,228) 28%,rgb(52,77,155) 48%,rgb(34,51,105) 62%,rgb(10,40,66) 80%,rgb(5,36,57) 100%);color:#fff}
+  .b .hdr{height:76px;border-bottom:1px solid rgba(255,255,255,.35);margin:0 28px;padding:0;font:400 14px/1 var(--mono);letter-spacing:.05em;text-transform:uppercase}
+  .b .logo span{font:600 24px/1 var(--body);letter-spacing:-.03em;text-transform:none}
+  .b .btn{border-radius:2px;font:400 15px/1 var(--mono);letter-spacing:.05em;text-transform:uppercase;height:46px;padding:0 18px}
+  .b .btn-indigo{background:var(--indigo);color:#fff}
+  .b .btn-indigo:hover{background:var(--indigoHover)}
+  .b .btn-line{border-color:#fff;color:#fff;background:rgba(255,255,255,.08)}
+  .b .btn-line:hover{background:rgba(255,255,255,.2)}
+  .b .hero{padding:80px 56px 96px}
+  .b .kicker{font:400 13px/1.3 var(--mono);letter-spacing:.05em;text-transform:uppercase;margin:0 0 18px;opacity:.9}
+  .b .hero h1{font:200 58px/1.1 var(--body);letter-spacing:-.04em}
+  .b .hero .sub{font:300 20px/1.3 var(--body);letter-spacing:-.02em;opacity:.95}
+  .b .quote{background:rgba(255,255,255,.96);color:var(--ink);border-radius:8px;box-shadow:0 4px 16px rgba(0,0,0,.4);backdrop-filter:blur(14px) saturate(1.4)}
+  .b .quote h3{font:400 26px/1.2 var(--body);letter-spacing:-.02em}
+  .b .quote .lede{color:var(--muted);font:300 16px/1.3 var(--body)}
+  .b .drop{border:1px dashed var(--line2);background:var(--panel);border-radius:6px;font:400 15px/1.3 var(--body)}
+  .b .drop svg{color:var(--indigo)}
+  .b .drop small{color:var(--muted);font:400 11px/1.3 var(--mono);letter-spacing:.05em;text-transform:uppercase}
+  .b .thumb{background:#c9d6e8;border-radius:6px;font:400 10px/1 var(--mono);text-transform:uppercase;color:#26313d}
+  .b .thumb.add{background:transparent;border:1px dashed var(--line2);color:var(--indigo);font-size:20px}
+  .b .field label{font:400 11px/1 var(--mono);letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}
+  .b .field input,.b .field select,.b .field textarea{border:1px solid var(--line);border-radius:6px;padding:10px 12px;font:400 15px/1.2 var(--body);background:#fff}
+  .b .quote .submit{background:var(--indigo);color:#fff}
+  .b .quote .submit:hover{background:var(--indigoHover)}
+  .b .fine{color:var(--muted);font-size:12px}
+  .b .doors{background:#fff}
+  .b .door{border:1px solid var(--line);border-radius:8px;background:#fff}
+  .b .door.dark{background:var(--navy2);color:#fff;border-color:var(--navy2)}
+  .b .door .label{font:400 12px/1.3 var(--mono);letter-spacing:.05em;text-transform:uppercase;color:var(--indigo2)}
+  .b .door h4{font:200 36px/1.1 var(--body);letter-spacing:-.04em}
+  .b .door li{font:300 17px/1.3 var(--body)}
+  .b .door li::before{content:"→";color:var(--indigo2)}
+  .b .door .go{font:400 14px/1 var(--mono);letter-spacing:.05em;text-transform:uppercase;color:var(--indigo);text-decoration:none}
+  .b .door.dark .go{color:#aab5ec}
+  .b .trust{background:#fff}
+  .b .trust div{background:var(--panel);border-right:1px solid #fff}
+  .b .trust b{display:block;font:400 12px/1.3 var(--mono);letter-spacing:.05em;text-transform:uppercase;color:var(--indigo);margin-bottom:6px}
+  .b .trust span{font:300 16px/1.3 var(--body)}
+
+  /* ---------- C · Monochrome (measured: uberfreight.com) ---------- */
+  .c{--bg:#ffffff;--ink:#0a0a0a;--black:#000000;--soft:#f5f5f5;--slate:#0f172a;--line:#e5e7eb;--muted:#525252;
+     --body:"Inter",system-ui,sans-serif;--display:"Manrope",system-ui,sans-serif}
+  .c .herowrap{background:radial-gradient(ellipse 60% 80% at 72% 45%,#1b2233 0%,#0a0d14 45%,#000 75%);color:#fff}
+  .c .hdr{height:68px;font:500 14px/1.43 var(--body);background:#0a0a0a}
+  .c .logo span{font:600 22px/1 var(--display);letter-spacing:-.02em}
+  .c .logo span em{font-style:normal;font-weight:400}
+  .c .btn{border-radius:6px;font:500 14px/1.43 var(--body);padding:0 16px;height:36px}
+  .c .btn-white{background:#fff;color:var(--ink)}
+  .c .btn-white:hover{background:#f5f5f5;opacity:.8}
+  .c .btn-white.lg{height:44px;padding:0 20px;font-size:15px}
+  .c .link{color:#fff;font:500 15px/1 var(--body);text-decoration:underline;text-underline-offset:4px}
+  .c .hero{padding:88px 56px 96px}
+  .c .kicker{font:500 14px/1.4 var(--body);color:#a3a3a3;margin:0 0 18px}
+  .c .hero h1{font:700 52px/1.1 var(--display);letter-spacing:-.025em}
+  .c .hero .sub{font:400 17px/1.55 var(--body);color:#e5e5e5}
+  .c .quote{background:#fff;color:var(--ink);border-radius:16px}
+  .c .quote h3{font:700 22px/1.3 var(--display);letter-spacing:-.01em}
+  .c .quote .lede{color:var(--muted);font-size:14px}
+  .c .drop{border:1.5px dashed #d4d4d4;background:var(--soft);border-radius:12px;font-size:14px;font-weight:500}
+  .c .drop small{color:var(--muted);font-weight:400}
+  .c .thumb{background:#e5e5e5;border-radius:8px;font-size:11px;font-weight:500;color:#404040}
+  .c .thumb.add{background:transparent;border:1.5px dashed #d4d4d4;font-size:20px}
+  .c .field label{font:500 13px/1 var(--body);color:#404040}
+  .c .field input,.c .field select,.c .field textarea{border:1px solid var(--line);border-radius:6px;padding:9px 12px;font-size:14px;box-shadow:0 1px 2px rgba(0,0,0,.05)}
+  .c .quote .submit{background:var(--ink);color:#fff;height:44px;font-size:15px}
+  .c .quote .submit:hover{background:#262626}
+  .c .fine{color:var(--muted);font-size:12px}
+  .c .doors{background:var(--soft)}
+  .c .door{background:#fff;border-radius:16px}
+  .c .door.dark{background:var(--slate);color:#fff}
+  .c .door .label{font:500 14px/1 var(--body);color:#737373}
+  .c .door.dark .label{color:#94a3b8}
+  .c .door h4{font:700 30px/1.2 var(--display);letter-spacing:-.02em}
+  .c .door li{font-size:16px}
+  .c .door li::before{content:"✓";font-weight:700}
+  .c .door .go{display:inline-flex;align-self:flex-start;background:var(--ink);color:#fff;border-radius:9999px;padding:10px 18px;font:500 14px/1 var(--body);text-decoration:none}
+  .c .door.dark .go{background:#fff;color:var(--ink)}
+  .c .trust{background:var(--soft)}
+  .c .trust div{background:#fff;border-radius:16px;margin-right:12px}
+  .c .trust div:last-child{margin-right:0}
+  .c .trust b{display:block;font:700 16px/1.3 var(--display);margin-bottom:4px}
+  .c .trust span{color:var(--muted);font-size:14px}
+
+  @media (max-width:960px){
+    .hero{grid-template-columns:1fr;padding:48px 24px!important}
+    .nav{display:none}
+    .doors{grid-template-columns:1fr;padding:24px}
+    .trust{grid-template-columns:1fr 1fr;padding:0 24px 24px;gap:12px}
+    .c .trust div{margin-right:0}
+    .a .hero h1{font-size:38px}.b .hero h1{font-size:42px}.c .hero h1{font-size:38px}
+    .hdr{gap:14px}
+    .phone{display:none}
+  }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute">
+  <symbol id="i-phone" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.8" d="M5 3h4l2 5-2.5 1.5a11 11 0 0 0 6 6L16 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 5a2 2 0 0 1 2-2z"/></symbol>
+  <symbol id="i-cam" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.6" d="M3 8a2 2 0 0 1 2-2h2.5l1.5-2h6l1.5 2H19a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><circle cx="12" cy="13" r="4" fill="none" stroke="currentColor" stroke-width="1.6"/></symbol>
+  <symbol id="i-img" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2" fill="none" stroke="currentColor" stroke-width="1.4" opacity=".45"/><path d="M3 17l5-5 4 4 3-3 6 6" fill="none" stroke="currentColor" stroke-width="1.4" opacity=".45"/></symbol>
+</svg>
+
+<div class="page">
+  <div class="intro">
+    <h1>ADC Hauling: three style directions</h1>
+    <p>Each direction uses colors, spacing, corner shapes and button styles measured from a real fleet or freight website. Those sites use licensed fonts, so each one uses the closest free font instead. Layout and wording are the same in all three, so the only thing you're comparing is the look.</p>
+    <p>The wording and claims here are placeholders until you send real details. The striped and gradient backgrounds stand in for your own truck and crew photos. You can also mix: for example, A's colors with C's lettering.</p>
+  </div>
+
+  <!-- ===================== A ===================== -->
+  <div class="opt-label"><span class="tag">A</span><h2>Rugged &amp; field-tough</h2><span class="src">measured from samsara.com</span></div>
+  <p class="opt-desc">Warm off-white and near-black with a safety-amber accent. Wide, heavy uppercase headlines and small bracketed labels. It reads like heavy equipment: industrial, confident and built for job sites, without looking cheap.</p>
+  <div class="frame a">
+    <div class="top">Now booking recurring pickups for business accounts →</div>
+    <div class="herowrap">
+      <header class="hdr">
+        <a class="logo" href="#"><b>ADC</b><span>HAULING</span></a>
+        <nav class="nav"><a href="#">Commercial</a><a href="#">Residential</a><a href="#">Service area</a><a href="#">About</a></nav>
+        <span class="phone"><svg><use href="#i-phone"/></svg>(555) 555-0100</span>
+        <a class="btn btn-out" href="#">Get a quote</a>
+      </header>
+      <section class="hero">
+        <div>
+          <p class="kicker">[ Junk removal · Debris hauling ]</p>
+          <h1>Cleared. Hauled. On schedule.</h1>
+          <p class="sub">Debris and junk removal for job sites, property portfolios and homes. Send us photos and get a firm price before the truck rolls.</p>
+          <div class="ctas"><a class="btn btn-amber" href="#">Get a photo quote</a><a class="btn btn-ghost" href="#">Open a business account</a></div>
+        </div>
+        <div class="quote">
+          <h3>Get a photo quote</h3>
+          <p class="lede">Show us the whole load. We'll reply with a firm price.</p>
+          <div class="drop"><svg><use href="#i-cam"/></svg><strong>Drag photos here or tap to take them</strong><small>Up to 10 · include something for scale</small></div>
+          <div class="thumbs"><div class="thumb"><small>sofa.jpg</small></div><div class="thumb"><small>garage-1.jpg</small></div><div class="thumb"><small>garage-2.jpg</small></div><div class="thumb add">+</div></div>
+          <div class="fields">
+            <div class="field"><label>ZIP code</label><input value="94107"></div>
+            <div class="field"><label>Pickup date</label><input value="Fri, Jan 9"></div>
+            <div class="field full"><label>What needs to go?</label><textarea>Sectional sofa, 2 mattresses, garage shelving. Second floor, no elevator.</textarea></div>
+          </div>
+          <a class="btn submit" href="#">Send for quote</a>
+          <p class="fine">Usually answered the same business day.</p>
+        </div>
+      </section>
+    </div>
+    <section class="doors">
+      <div class="door dark">
+        <span class="label">[ For businesses ]</span>
+        <h4>One hauler for every site</h4>
+        <ul><li>Scheduled and recurring pickups</li><li>Construction and renovation debris</li><li>Property turnovers and cleanouts</li><li>Certificates of insurance on request</li></ul>
+        <a class="go" href="#">Request a service proposal →</a>
+      </div>
+      <div class="door">
+        <span class="label">[ For homes ]</span>
+        <h4>Gone in one trip</h4>
+        <ul><li>Furniture, appliances, mattresses</li><li>Garage, basement and estate cleanouts</li><li>Yard waste and remodel debris</li><li>Priced by the truckload, no surprises</li></ul>
+        <a class="go" href="#">Get a photo quote →</a>
+      </div>
+    </section>
+    <section class="trust">
+      <div><b>[ Licensed ]</b><span>Fully licensed and insured</span></div>
+      <div><b>[ Accounts ]</b><span>Net terms for business customers</span></div>
+      <div><b>[ Scheduling ]</b><span>Same-week pickups</span></div>
+      <div><b>[ Pricing ]</b><span>Firm quotes from your photos</span></div>
+    </section>
+  </div>
+  <div class="specs">
+    <div class="sw">
+      <span><i style="background:#f5f4f1"></i>#f5f4f1</span><span><i style="background:#eae8e3"></i>#eae8e3</span><span><i style="background:#ccc9c1"></i>#ccc9c1</span><span><i style="background:#716f67"></i>#716f67</span><span><i style="background:#403d37"></i>#403d37</span><span><i style="background:#1c1917"></i>#1c1917</span><span><i style="background:#feae0f"></i>#feae0f</span>
+    </div>
+    <dl><dt>Headlines</dt><dd>Archivo Expanded, black weight (stand-in for Samsara Sans)</dd><dt>Body</dt><dd>Archivo (stand-in for FK Grotesk)</dd><dt>Labels</dt><dd>JetBrains Mono, uppercase, wide spacing</dd><dt>Corners</dt><dd>4px cards · 2px buttons</dd></dl>
+  </div>
+
+  <!-- ===================== B ===================== -->
+  <div class="opt-label"><span class="tag">B</span><h2>Refined &amp; premium</h2><span class="src">measured from flexport.com</span></div>
+  <p class="opt-desc">Deep blue-black, a sky-to-sea gradient and a strong indigo accent. Very light, large headlines with small monospaced capitals for menus and buttons. It reads like a logistics company built on technology: polished and corporate, the most "enterprise" of the three.</p>
+  <div class="frame b">
+    <div class="top"><span><i></i>Licensed &amp; insured · Serving the metro area</span><span>(555) 555-0100</span></div>
+    <div class="herowrap">
+      <header class="hdr">
+        <a class="logo" href="#"><span>ADC Hauling</span></a>
+        <nav class="nav" style="margin-left:auto;margin-right:24px"><a href="#">Commercial</a><a href="#">Residential</a><a href="#">Service area</a><a href="#">About</a></nav>
+        <a class="btn btn-indigo" href="#">Get a quote →</a>
+      </header>
+      <section class="hero">
+        <div>
+          <p class="kicker">Junk removal &amp; debris hauling</p>
+          <h1>Debris removal, run like logistics.</h1>
+          <p class="sub">One partner for recurring pickups across all your sites, plus a quick photo quote for everything else.</p>
+          <div class="ctas"><a class="btn btn-indigo" href="#">Get a photo quote →</a><a class="btn btn-line" href="#">Business accounts</a></div>
+        </div>
+        <div class="quote">
+          <h3>Get a photo quote</h3>
+          <p class="lede">Show us the whole load. We'll reply with a firm price.</p>
+          <div class="drop"><svg><use href="#i-cam"/></svg><span>Drag photos here or tap to take them</span><small>Up to 10 · include something for scale</small></div>
+          <div class="thumbs"><div class="thumb"><small>sofa.jpg</small></div><div class="thumb"><small>garage-1.jpg</small></div><div class="thumb"><small>garage-2.jpg</small></div><div class="thumb add">+</div></div>
+          <div class="fields">
+            <div class="field"><label>ZIP code</label><input value="94107"></div>
+            <div class="field"><label>Pickup date</label><input value="Fri, Jan 9"></div>
+            <div class="field full"><label>What needs to go?</label><textarea>Sectional sofa, 2 mattresses, garage shelving. Second floor, no elevator.</textarea></div>
+          </div>
+          <a class="btn submit" href="#">Send for quote →</a>
+          <p class="fine">Usually answered the same business day.</p>
+        </div>
+      </section>
+    </div>
+    <section class="doors">
+      <div class="door dark">
+        <span class="label">For businesses</span>
+        <h4>One hauler for every site</h4>
+        <ul><li>Scheduled and recurring pickups</li><li>Construction and renovation debris</li><li>Property turnovers and cleanouts</li><li>Certificates of insurance on request</li></ul>
+        <a class="go" href="#">Request a service proposal →</a>
+      </div>
+      <div class="door">
+        <span class="label">For homes</span>
+        <h4>Gone in one trip</h4>
+        <ul><li>Furniture, appliances, mattresses</li><li>Garage, basement and estate cleanouts</li><li>Yard waste and remodel debris</li><li>Priced by the truckload, no surprises</li></ul>
+        <a class="go" href="#">Get a photo quote →</a>
+      </div>
+    </section>
+    <section class="trust">
+      <div><b>Licensed</b><span>Fully licensed and insured</span></div>
+      <div><b>Accounts</b><span>Net terms for business customers</span></div>
+      <div><b>Scheduling</b><span>Same-week pickups</span></div>
+      <div><b>Pricing</b><span>Firm quotes from your photos</span></div>
+    </section>
+  </div>
+  <div class="specs">
+    <div class="sw">
+      <span><i style="background:#ffffff"></i>#ffffff</span><span><i style="background:#eaf1f6"></i>#eaf1f6</span><span><i style="background:#dae3f3"></i>#dae3f3</span><span><i style="background:#595959"></i>#595959</span><span><i style="background:#020e16"></i>#020e16</span><span><i style="background:#3048df"></i>#3048df</span><span><i style="background:#566ae5"></i>#566ae5</span>
+    </div>
+    <dl><dt>Headlines</dt><dd>Inter Tight, extra-light (stand-in for Zalando Sans)</dd><dt>Labels</dt><dd>Roboto Mono, uppercase</dd><dt>Corners</dt><dd>2px buttons · 6–8px cards</dd><dt>Extras</dt><dd>Frosted glass on the quote card</dd></dl>
+  </div>
+
+  <!-- ===================== C ===================== -->
+  <div class="opt-label"><span class="tag">C</span><h2>Monochrome &amp; direct</h2><span class="src">measured from uberfreight.com</span></div>
+  <p class="opt-desc">Black, white and light gray with no accent color. Bold, compact headlines, rounded cards and pill buttons. It reads as modern and no-nonsense, like a tech platform. It's the cleanest of the three, but also the least distinctive until your photos go in.</p>
+  <div class="frame c">
+    <div class="herowrap">
+      <header class="hdr">
+        <a class="logo" href="#"><span>ADC <em>Hauling</em></span></a>
+        <nav class="nav"><a href="#">Commercial</a><a href="#">Residential</a><a href="#">Service area</a><a href="#">About</a></nav>
+        <span class="phone"><svg><use href="#i-phone"/></svg>(555) 555-0100</span>
+        <a class="btn btn-white" href="#">Get a quote</a>
+      </header>
+      <section class="hero">
+        <div>
+          <p class="kicker">Junk removal &amp; debris hauling</p>
+          <h1>Junk and debris hauling, handled end to end.</h1>
+          <p class="sub">Recurring service for contractors and property managers, plus one-time pickups for homes. Send photos and get a firm price before we arrive.</p>
+          <div class="ctas"><a class="btn btn-white lg" href="#">Get a photo quote</a><a class="link" href="#">Business accounts</a></div>
+        </div>
+        <div class="quote">
+          <h3>Get a photo quote</h3>
+          <p class="lede">Show us the whole load. We'll reply with a firm price.</p>
+          <div class="drop"><svg><use href="#i-cam"/></svg><span>Drag photos here or tap to take them</span><small>Up to 10 · include something for scale</small></div>
+          <div class="thumbs"><div class="thumb"><small>sofa.jpg</small></div><div class="thumb"><small>garage-1.jpg</small></div><div class="thumb"><small>garage-2.jpg</small></div><div class="thumb add">+</div></div>
+          <div class="fields">
+            <div class="field"><label>ZIP code</label><input value="94107"></div>
+            <div class="field"><label>Pickup date</label><input value="Fri, Jan 9"></div>
+            <div class="field full"><label>What needs to go?</label><textarea>Sectional sofa, 2 mattresses, garage shelving. Second floor, no elevator.</textarea></div>
+          </div>
+          <a class="btn submit" href="#">Send for quote</a>
+          <p class="fine">Usually answered the same business day.</p>
+        </div>
+      </section>
+    </div>
+    <section class="doors">
+      <div class="door dark">
+        <span class="label">For businesses</span>
+        <h4>One hauler for every site</h4>
+        <ul><li>Scheduled and recurring pickups</li><li>Construction and renovation debris</li><li>Property turnovers and cleanouts</li><li>Certificates of insurance on request</li></ul>
+        <a class="go" href="#">Request a service proposal</a>
+      </div>
+      <div class="door">
+        <span class="label">For homes</span>
+        <h4>Gone in one trip</h4>
+        <ul><li>Furniture, appliances, mattresses</li><li>Garage, basement and estate cleanouts</li><li>Yard waste and remodel debris</li><li>Priced by the truckload, no surprises</li></ul>
+        <a class="go" href="#">Get a photo quote</a>
+      </div>
+    </section>
+    <section class="trust">
+      <div><b>Licensed</b><span>Fully licensed and insured</span></div>
+      <div><b>Accounts</b><span>Net terms for business customers</span></div>
+      <div><b>Scheduling</b><span>Same-week pickups</span></div>
+      <div><b>Pricing</b><span>Firm quotes from your photos</span></div>
+    </section>
+  </div>
+  <div class="specs">
+    <div class="sw">
+      <span><i style="background:#ffffff"></i>#ffffff</span><span><i style="background:#f5f5f5"></i>#f5f5f5</span><span><i style="background:#e5e7eb"></i>#e5e7eb</span><span><i style="background:#525252"></i>#525252</span><span><i style="background:#0f172a"></i>#0f172a</span><span><i style="background:#0a0a0a"></i>#0a0a0a</span>
+    </div>
+    <dl><dt>Headlines</dt><dd>Manrope, bold (stand-in for Uber Move)</dd><dt>Body</dt><dd>Inter</dd><dt>Corners</dt><dd>6px buttons · 16px cards · pill links</dd><dt>Accent</dt><dd>None (black and white only)</dd></dl>
+  </div>
+</div>
+</body>
+</html>

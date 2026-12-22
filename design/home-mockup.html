@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ADC Hauling: junk and debris removal</title>
+<meta name="description" content="Junk and debris removal for homeowners, contractors and property managers. Send photos of what needs to go and ADC Hauling replies with a price.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 rx=%274%27 fill=%27%2304214e%27/%3E%3Ctext x=%2716%27 y=%2722%27 font-family=%27Arial%27 font-size=%2714%27 font-weight=%27700%27 fill=%27%23f4f7fb%27 text-anchor=%27middle%27%3EADC%3C/text%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@200..600&display=swap" rel="stylesheet">
+<link rel="alternate" hreflang="vi" href="home-mockup-vi.html">
+<link rel="stylesheet" href="mockup.css">
+<style>
+  /* placeholder photo (Unsplash, free license) until ADC sends its own truck photo */
+  .hero-band{color:var(--on-dark);background:linear-gradient(180deg,rgba(6,48,106,.84) 0%,rgba(4,33,78,.80) 55%,rgba(3,24,58,.92) 100%),url('https://images.unsplash.com/photo-1601467995997-ac1ae9a8fff4?w=2000&q=70&auto=format') center 62%/cover no-repeat var(--navy)}
+  .hero{min-height:min(820px,calc(100svh - 81px));display:grid;place-content:center;justify-items:center;text-align:center;padding:var(--s9) 0}
+  .hero h1{margin:0;font:200 var(--t-display)/1.04 var(--sans);letter-spacing:-.045em;max-width:900px}
+  .hero .lead{margin:var(--s5) auto var(--s6);color:#dfe6f2;max-width:560px;text-wrap:balance}
+  .ctas{display:flex;gap:var(--s3);flex-wrap:wrap;justify-content:center}
+
+  .who{padding:var(--s9) 0}
+  .who-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:var(--s8)}
+  .door{display:flex;flex-direction:column}
+  /* photo stays sharp on top and sides and fades into the heading below, so it has no box around it */
+  /* photos run out to the screen edges: business to the left edge, homes to the right; text stays in the columns */
+  .who{--bleed:max(var(--s6),calc((100vw - 1280px) / 2 + var(--s6)));overflow-x:clip}
+  .door:first-child img{margin-left:calc(-1 * var(--bleed));width:calc(100% + var(--bleed))}
+  .door:last-child img{margin-right:calc(-1 * var(--bleed));width:calc(100% + var(--bleed))}
+  .door img{display:block;height:clamp(280px,30vw,480px);object-fit:cover;margin-bottom:var(--s5);
+    -webkit-mask-image:linear-gradient(to bottom,#000 55%,transparent 100%);mask-image:linear-gradient(to bottom,#000 55%,transparent 100%)}
+  .door-body{display:flex;flex-direction:column;flex:1;position:relative}
+  .door h2{margin:0;font:200 var(--t-h2)/1.1 var(--sans);letter-spacing:-.04em}
+  .door .for{margin:var(--s3) 0 var(--s5);color:var(--muted)}
+  .door ul{list-style:none;margin:0 0 var(--s5);padding:0}
+  .door li{padding:var(--s4) 0;border-top:1px solid var(--line)}
+  .door li:last-child{border-bottom:1px solid var(--line)}
+  .door .go{margin-top:auto;align-self:flex-start;font:500 var(--t-ui)/1 var(--sans);color:var(--blue);text-decoration:none;display:inline-flex;gap:var(--s2);align-items:center;min-height:48px}
+  .door .go:hover{text-decoration:underline;text-underline-offset:6px}
+  .door .go:active{color:var(--blue-press)}
+
+  @media (max-width:980px){
+    .hero{min-height:0;padding:var(--s8) 0}
+    .who{padding:var(--s8) 0}
+    .who-grid{grid-template-columns:minmax(0,1fr);gap:var(--s8)}
+    .who{--bleed:var(--s5)}
+    .door img{height:auto;aspect-ratio:3/2}
+    .door:first-child img,.door:last-child img{margin-inline:calc(-1 * var(--bleed));width:calc(100% + 2 * var(--bleed))}
+  }
+</style>
+</head>
+<body>
+<!-- gstack-lint-disable stock-photo-hotlink: the Unsplash photos hold the place of ADC Hauling truck and job photos until the owner sends them -->
+<!-- gstack-lint-disable dead-band: the box truck photo fills the navy band around the junk and debris hauling headline -->
+<a class="skip" href="#main">Skip to content</a>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="arrow" viewBox="0 0 16 16"><path d="M2 8h11M9 4l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.5"/></symbol>
+</svg>
+
+<div class="topbar">
+  <div class="wrap">
+    <header class="hdr">
+      <a class="logo" href="home-mockup.html"><picture><source srcset="assets/logo.webp" type="image/webp"><img src="assets/logo.png" width="720" height="254" alt="ADC Hauling"></picture></a>
+      <nav class="nav" aria-label="Main"><a href="#business">Business</a><a href="#homes">Residential</a><a href="#contact">Contact</a></nav>
+      <a class="lang" href="home-mockup-vi.html" hreflang="vi" lang="vi">Tiếng Việt</a>
+      <a class="tel" href="tel:+15555550100">(555) 555-0100</a>
+      <a class="btn btn-primary" href="quote-mockup.html">Get a quote</a>
+    </header>
+  </div>
+</div>
+
+<div class="hero-band">
+  <div class="wrap">
+    <main class="hero" id="main">
+      <div>
+        <h1>Junk and debris hauling, priced from photos.</h1>
+        <p class="lead">We haul for homeowners, contractors and property managers. Send photos of the load and we’ll reply with a price.</p>
+        <div class="ctas">
+          <a class="btn btn-primary" href="quote-mockup.html">Get a quote <svg width="16" height="16" aria-hidden="true"><use href="#arrow"/></svg></a>
+          <a class="btn btn-outline" href="#business">Business accounts</a>
+        </div>
+      </div>
+    </main>
+  </div>
+</div>
+
+<!-- gstack-lint-disable screen-word-budget: the business and home lists (debris, cleanouts, furniture, appliances) are what customers scan before they request a quote, so they stay whole -->
+<section class="who" aria-label="Who we work for">
+  <div class="wrap who-grid">
+    <article class="door" id="business">
+      <img src="https://images.unsplash.com/photo-1634586648651-f1fb9ec10d90?w=1200&q=70&auto=format" width="1200" height="800" loading="lazy" alt="A room stripped down to the studs during a renovation, with debris on the floor">
+      <div class="door-body">
+      <h2>For businesses</h2>
+      <p class="for">Contractors, property managers and commercial sites.</p>
+      <ul>
+        <li>Construction and renovation debris</li>
+        <li>Unit turnovers and building cleanouts</li>
+        <li>Recurring pickups on a set schedule</li>
+        <li>Several sites under one account</li>
+      </ul>
+      <a class="go" href="#contact">Set up an account <svg width="14" height="14" aria-hidden="true"><use href="#arrow"/></svg></a>
+      </div>
+    </article>
+    <article class="door" id="homes">
+      <img src="https://images.unsplash.com/photo-1722927621756-6030e4191867?w=1200&q=70&auto=format" width="1200" height="800" loading="lazy" alt="Old chairs, cushions and furniture piled up outside a garage">
+      <div class="door-body">
+      <h2>For homes</h2>
+      <p class="for">One-time pickups for homeowners and renters.</p>
+      <ul>
+        <li>Furniture and mattresses</li>
+        <li>Appliances</li>
+        <li>Garage, basement and estate cleanouts</li>
+        <li>Yard waste and remodel debris</li>
+      </ul>
+      <a class="go" href="quote-mockup.html">Get a quote <svg width="14" height="14" aria-hidden="true"><use href="#arrow"/></svg></a>
+      </div>
+    </article>
+  </div>
+</section>
+
+<footer class="ftr" id="contact">
+  <div class="wrap">
+    <span class="name">ADC Hauling</span>
+    <a href="tel:+15555550100">(555) 555-0100</a>
+    <a href="mailto:quotes@example.com">quotes@example.com</a>
+    <span>© 2026 ADC Hauling</span>
+  </div>
+</footer>
+</body>
+</html>
