@@ -147,7 +147,7 @@ test('cleanup deletes stale uploads and year-old requests with their files', asy
   const ago = (ms: number) => new Date(now.getTime() - ms)
   const stale = await newQuote()
   await upload(stale)
-  await backdate(stale, ago(4 * HOUR))
+  await backdate(stale, ago(6 * HOUR))
   const yearOld = await newQuote()
   await upload(yearOld)
   await submitQuote(db, yearOld, columns, [], later)
@@ -155,7 +155,7 @@ test('cleanup deletes stale uploads and year-old requests with their files', asy
   await backdate(yearOld, ago(366 * DAY))
   const fresh = await newQuote()
   await upload(fresh)
-  await backdate(fresh, ago(HOUR))
+  await backdate(fresh, ago(4 * HOUR))
   await hitRateLimit(db, `${marker}:old`, ago(2 * HOUR))
   await hitRateLimit(db, `${marker}:current`, now)
 

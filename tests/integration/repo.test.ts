@@ -348,16 +348,16 @@ test('listDueForNotify in the live scope skips test rows and keeps rows with no 
   expect(ids).not.toContain(testRow)
 })
 
-test('listQuotesToDelete finds uploads older than 3 hours and requests older than 12 months in its scope; deleteQuotes deletes only the ids given', async () => {
+test('listQuotesToDelete finds uploads older than 5 hours and requests older than 12 months in its scope; deleteQuotes deletes only the ids given', async () => {
   // Backdated well before any real row; the test scope reaches only this run's rows.
   const now = new Date('2001-06-01T00:00:00Z')
   const ago = (ms: number) => new Date(now.getTime() - ms)
   const staleUpload = await newQuote()
-  await backdate(staleUpload, ago(3 * HOUR + MINUTE))
+  await backdate(staleUpload, ago(5 * HOUR + MINUTE))
   const freshUpload = await newQuote()
-  await backdate(freshUpload, ago(3 * HOUR - MINUTE))
+  await backdate(freshUpload, ago(5 * HOUR - MINUTE))
   const otherRun = await newQuote({ ipHash: `${otherMarker()}:quote` })
-  await backdate(otherRun, ago(4 * HOUR))
+  await backdate(otherRun, ago(6 * HOUR))
   const yearOld = await newQuote()
   const monthsOld = await newQuote()
   for (const [id, age] of [[yearOld, 400 * DAY], [monthsOld, 330 * DAY]] as const) {

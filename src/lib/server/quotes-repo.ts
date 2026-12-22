@@ -71,6 +71,8 @@ export const MAX_NOTIFY_ATTEMPTS = 5
 export const NOTIFY_LEASE_MS = 4 * 60 * 1000
 const STARTS_PER_HOUR = 5
 const HOUR = 3_600_000
+/** Uploads can land until start + 4 h (the last URLs are signed at 2 h and live 2 h); 5 h leaves a margin. */
+const STALE_UPLOAD_MS = 5 * HOUR
 const PHOTO_COLUMNS = 'n, path, thumb_path, width, height, bytes'
 /** Postgres invalid_text_representation, e.g. an id that is not a uuid. */
 const INVALID_TEXT = '22P02'
@@ -312,11 +314,11 @@ export async function listDueForNotify(
 }
 
 /**
- * Ids of `uploading` requests older than 3 hours and of any request older than 12 months. The
+ * Ids of `uploading` requests older than 5 hours and of any request older than 12 months. The
  * live scope covers every row, so it also clears test rows a killed run left behind.
  */
 export async function listQuotesToDelete(db: SupabaseClient, now: Date, scope: RowScope): Promise<string[]> {
-  const staleUpload = new Date(now.getTime() - 3 * HOUR)
+  const staleUpload = new Date(now.getTime() - STALE_UPLOAD_MS)
   const yearAgo = new Date(now)
   yearAgo.setUTCFullYear(yearAgo.getUTCFullYear() - 1)
   const { data } = await inScope(

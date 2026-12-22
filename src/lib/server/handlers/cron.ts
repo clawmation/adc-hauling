@@ -73,7 +73,7 @@ export async function pingHeartbeat(url: string | null, failed: string[], fetchF
 }
 
 /**
- * Deletes, in the deps' scope, `uploading` requests older than 3 hours and requests older than
+ * Deletes, in the deps' scope, `uploading` requests older than 5 hours and requests older than
  * 12 months, each with its photo folder first, then rate-limit windows over an hour old. Each
  * request is deleted on its own, so a run cut short keeps what it finished and the next run
  * picks up the rest.
