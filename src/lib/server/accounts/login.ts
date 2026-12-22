@@ -27,7 +27,7 @@ export const checkPassword: CheckPassword = async (email, password) => {
   return data.user.id
 }
 
-const loginSchema = z.object({ email: z.string().trim().min(1).max(320), password: z.string().min(1).max(200) })
+const loginSchema = z.object({ email: z.string().trim().toLowerCase().min(1).max(320), password: z.string().min(1).max(200) })
 
 export type LoginError = 'wrong' | 'limited' | 'down'
 export type LoginResult = { ok: true; user: AppUser; token: string; expiresAt: Date } | { ok: false; error: LoginError }
@@ -43,18 +43,17 @@ export async function login(
 ): Promise<LoginResult> {
   const parsed = loginSchema.safeParse(input)
   if (!parsed.success) return { ok: false, error: 'wrong' }
-  // Counted apart from quote requests, which use the plain hash.
-  const key = hashIp(`login:${clientIp(deps.headers)}`, deps.ipSalt)
-  if (!(await hitRateLimit(deps.db, key, deps.now(), LOGINS_PER_HOUR))) return { ok: false, error: 'limited' }
-
-  let authUserId: string | null
   try {
-    authUserId = await deps.checkPassword(parsed.data.email, parsed.data.password)
+    // Counted apart from quote requests, which use the plain hash. Only by address: a limit per
+    // email would let anyone lock the owner out.
+    const key = hashIp(`login:${clientIp(deps.headers)}`, deps.ipSalt)
+    if (!(await hitRateLimit(deps.db, key, deps.now(), LOGINS_PER_HOUR))) return { ok: false, error: 'limited' }
+    const authUserId = await deps.checkPassword(parsed.data.email, parsed.data.password)
+    const user = authUserId ? await userForLogin(deps.db, authUserId) : null
+    if (!user || !allowed(user)) return { ok: false, error: 'wrong' }
+    return { ok: true, user, ...(await createSession(deps.db, user.id, deps.now())) }
   } catch (e) {
     console.error('login failed', e instanceof Error ? e.message : typeof e)
     return { ok: false, error: 'down' }
   }
-  const user = authUserId ? await userForLogin(deps.db, authUserId) : null
-  if (!user || !allowed(user)) return { ok: false, error: 'wrong' }
-  return { ok: true, user, ...(await createSession(deps.db, user.id, deps.now())) }
 }

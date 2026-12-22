@@ -1,7 +1,7 @@
 import 'server-only'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { JobFields, JobStatus } from '@/lib/admin/jobs'
-import { signedUrl } from '../photo-storage'
+import { signedUrls } from '../photo-storage'
 import type { QuoteRow } from '../quotes-repo'
 
 // Every query here takes `demo` from the signed-in user and filters on it, so the demo login never
@@ -89,17 +89,20 @@ export async function getRequest(db: SupabaseClient, demo: boolean, id: string):
     .maybeSingle()
     .throwOnError()
   if (!r) return null
-  const photos = await Promise.all(
-    [...r.quote_photos]
-      .sort((a, b) => a.n - b.n)
-      .map(async (p) => ({
-        n: p.n as number,
-        url: await signedUrl(db, p.path, PHOTO_URL_SECONDS),
-        thumbUrl: p.thumb_path ? await signedUrl(db, p.thumb_path, PHOTO_URL_SECONDS) : null,
-      })),
+  const urls = await signedUrls(
+    db,
+    r.quote_photos.flatMap((p) => (p.thumb_path ? [p.path, p.thumb_path] : [p.path])),
+    PHOTO_URL_SECONDS,
   )
+  // A photo whose file is gone is left out, so the rest of the request still opens.
+  const photos = [...r.quote_photos]
+    .sort((a, b) => a.n - b.n)
+    .flatMap((p) => {
+      const url = urls.get(p.path)
+      return url ? [{ n: p.n as number, url, thumbUrl: urls.get(p.thumb_path) ?? null }] : []
+    })
   return {
-    ...toSummary(r, photos.length),
+    ...toSummary(r, r.quote_photos.length),
     locale: r.locale,
     phone: r.phone,
     email: r.email,
@@ -153,13 +156,13 @@ export async function setApplicationDeclined(db: SupabaseClient, demo: boolean, 
 
 /** Approved companies by name, with their sites. */
 export async function listCompanies(db: SupabaseClient, demo: boolean): Promise<Company[]> {
-  let q = db
+  const { data } = await db
     .from('companies')
     .select('id, name, contact_name, phone, email, frequency, company_sites(address, created_at)')
     .eq('is_demo', demo)
-  // companies made by tests are named after their run's marker
-  if (!demo) q = q.not('name', 'like', 'test-%')
-  const { data } = await q.order('name').limit(LIST_LIMIT).throwOnError()
+    .order('name')
+    .limit(LIST_LIMIT)
+    .throwOnError()
   return data.map((c) => ({
     id: c.id,
     name: c.name,

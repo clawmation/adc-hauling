@@ -42,5 +42,5 @@ export async function removeDemo(db: SupabaseClient, marker: string): Promise<vo
   const companies = [...new Set(data.map((r) => r.company_id as string | null).filter((id) => id !== null))]
   if (data.length > 0) await db.from('quote_requests').delete().in('id', data.map((r) => r.id)).throwOnError()
   if (companies.length > 0) await db.from('companies').delete().in('id', companies).eq('is_demo', true).throwOnError()
-  await db.from('companies').delete().eq('name', demoName(marker)).throwOnError()
+  await db.from('companies').delete().eq('name', demoName(marker)).eq('is_demo', true).throwOnError()
 }

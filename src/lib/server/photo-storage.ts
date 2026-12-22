@@ -95,3 +95,11 @@ export async function deleteQuoteFolder(db: SupabaseClient, id: string): Promise
   const names = await listUploaded(db, id)
   await removePaths(db, [...names].map((name) => `${folder(id)}/${name}`))
 }
+
+/** Links to several private files by path, good for `seconds`. A file that is missing has no entry. */
+export async function signedUrls(db: SupabaseClient, paths: string[], seconds: number): Promise<Map<string, string>> {
+  if (paths.length === 0) return new Map()
+  const { data, error } = await db.storage.from(BUCKET).createSignedUrls(paths, seconds)
+  if (error) throw error
+  return new Map(data.flatMap((d) => (d.path && d.signedUrl && !d.error ? [[d.path, d.signedUrl]] : [])))
+}

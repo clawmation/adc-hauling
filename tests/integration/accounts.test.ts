@@ -104,6 +104,19 @@ describe('the owner side', () => {
   })
 })
 
+test('the database refuses to mix demo and real, or one company and another', async () => {
+  const [{ data: company }, { data: site }] = await Promise.all([
+    db.from('companies').insert({ is_demo: true, locale: 'en', name: `${marker}:Demo` }).select('id').single().throwOnError(),
+    db.from('company_sites').select('id').eq('company_id', demo.companyId).limit(1).single().throwOnError(),
+  ])
+  const code = async (q: PromiseLike<{ error: { code: string } | null }>) => (await q).error?.code
+  expect(await code(db.from('app_users').insert({ role: 'customer', is_demo: false, company_id: company.id }))).toBe('23503')
+  expect(await code(db.from('quote_requests').update({ company_id: company.id, site_id: site.id }).eq('id', demo.ids.new))).toBe('23503')
+  expect(await code(db.from('quote_requests').update({ site_id: site.id }).eq('id', demo.ids.new))).toBe('23514')
+  // a company with requests can only be turned off
+  expect(await code(db.from('companies').delete().eq('id', demo.companyId))).toBe('23503')
+})
+
 test('the public key reads and calls nothing', async () => {
   for (const table of ['companies', 'company_sites', 'app_users', 'app_sessions', 'login_links'])
     expect((await anon.from(table).select('*').limit(1)).error?.code, table).toBe('42501')

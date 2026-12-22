@@ -42,12 +42,12 @@ async function askHidden(question) {
   return answer
 }
 
+console.log(`This changes the live database (${new URL(url).hostname}).`)
 const email = (await rl.question('Email: ')).trim().toLowerCase()
 if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) stop('That is not an email address.')
 const password = await askHidden(`Password (at least ${MIN_PASSWORD} characters, not shown): `)
 if (password.length < MIN_PASSWORD) stop(`Use at least ${MIN_PASSWORD} characters.`)
 if ((await askHidden('Same password again: ')) !== password) stop('The two passwords are different. Nothing was changed.')
-rl.close()
 
 const db = createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } })
 
@@ -66,7 +66,10 @@ try {
   if (existing) {
     const { data: user } = await db.from('app_users').select('id, role, is_demo').eq('auth_user_id', existing.id).maybeSingle().throwOnError()
     if (user && (user.role !== 'owner' || user.is_demo !== isDemo)) stop('That email already has a different kind of login. Use another email. Nothing was changed.')
+    if (!user && (await rl.question('That email is already a Supabase user with no access to this site. Give it a new password and access? Type yes: ')).trim() !== 'yes')
+      stop('Nothing was changed.')
   }
+  rl.close()
   const companyId = isDemo ? await seedDemo(db) : null
 
   let authId = existing?.id
@@ -80,7 +83,7 @@ try {
   }
   const { data: user } = await db
     .from('app_users')
-    .upsert({ auth_user_id: authId, role: 'owner', is_demo: isDemo, company_id: companyId }, { onConflict: 'auth_user_id' })
+    .upsert({ auth_user_id: authId, email, role: 'owner', is_demo: isDemo, company_id: companyId }, { onConflict: 'auth_user_id' })
     .select('id')
     .single()
     .throwOnError()

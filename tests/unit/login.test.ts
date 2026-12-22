@@ -18,7 +18,7 @@ const deps = {
   headers: new Headers({ 'x-forwarded-for': '198.51.100.7' }),
   checkPassword: vi.fn(),
 }
-const good = { email: ' me@example.com ', password: 'long enough' }
+const good = { email: ' Me@Example.com ', password: 'long enough' }
 
 beforeEach(() => {
   vi.resetAllMocks()
@@ -54,6 +54,8 @@ test('an outage is not reported as a wrong password, and the log never holds the
   const logged = vi.spyOn(console, 'error').mockImplementation(() => {})
   deps.checkPassword.mockRejectedValue(new Error('sign in: over_request_rate_limit'))
   expect(await login(good, isOwner, deps)).toEqual({ ok: false, error: 'down' })
-  expect(JSON.stringify(logged.mock.calls)).not.toMatch(/me@example|long enough/)
+  expect(JSON.stringify(logged.mock.calls)).not.toMatch(/me@example|long enough/i)
+  repo.hitRateLimit.mockRejectedValue(new Error('fetch failed'))
+  expect(await login(good, isOwner, deps)).toEqual({ ok: false, error: 'down' })
   logged.mockRestore()
 })

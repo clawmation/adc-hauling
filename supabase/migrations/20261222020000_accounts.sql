@@ -14,28 +14,37 @@ create table public.companies (
   phone text,
   email text,
   frequency text,
-  notes text
+  notes text,
+  -- lets the tables below require that their row and its company are both demo or both real
+  unique (id, is_demo)
 );
 
 create table public.company_sites (
   id uuid primary key default gen_random_uuid(),
   company_id uuid not null references public.companies (id) on delete cascade,
   created_at timestamptz not null default now(),
-  address text not null
+  address text not null,
+  -- a site a customer removed; past pickups still point at it
+  active boolean not null default true,
+  unique (id, company_id)
 );
 create index company_sites_company_id_idx on public.company_sites (company_id);
 
--- Who may sign in. auth_user_id is null until the person picks a password. An owner with a
--- company is the demo login, which also sees the customer side.
+-- Who may sign in, with the email they sign in with (a company's contact email can change without
+-- touching it). auth_user_id is null until the person picks a password. An owner with a company is
+-- the demo login, which also sees the customer side.
 create table public.app_users (
   id uuid primary key default gen_random_uuid(),
   created_at timestamptz not null default now(),
   auth_user_id uuid unique references auth.users (id) on delete cascade,
+  email text check (email = lower(email)),
   role text not null check (role in ('owner', 'customer')),
-  company_id uuid references public.companies (id) on delete cascade,
+  company_id uuid,
   is_demo boolean not null default false,
-  check (role = 'owner' or company_id is not null)
+  check (role = 'owner' or company_id is not null),
+  foreign key (company_id, is_demo) references public.companies (id, is_demo) on delete cascade
 );
+create unique index app_users_email_idx on public.app_users (email);
 create index app_users_company_id_idx on public.app_users (company_id);
 
 -- One row per signed-in browser. Only the token's hash is stored.
@@ -63,8 +72,12 @@ alter table public.quote_requests
   add column price_cents int check (price_cents >= 0),
   add column scheduled_date date,
   -- the company that asked for the pickup, or the one this account application became
-  add column company_id uuid references public.companies (id) on delete set null,
-  add column site_id uuid references public.company_sites (id) on delete set null;
+  add column company_id uuid,
+  add column site_id uuid,
+  -- A company with requests can't be deleted, only turned off, and a site must be that company's own.
+  add foreign key (company_id, is_demo) references public.companies (id, is_demo),
+  add foreign key (site_id, company_id) references public.company_sites (id, company_id),
+  add check (site_id is null or company_id is not null);
 create index quote_requests_company_id_idx on public.quote_requests (company_id);
 
 alter table public.companies enable row level security;
@@ -104,7 +117,7 @@ begin
   end if;
 
   insert into public.companies (is_demo, locale, name, contact_name, phone, email, frequency, notes)
-  values (v_request.is_demo, v_request.locale, coalesce(v_request.company, v_request.name, 'No name'),
+  values (v_request.is_demo, v_request.locale, coalesce(nullif(trim(v_request.company), ''), nullif(trim(v_request.name), ''), 'No name'),
           v_request.name, v_request.phone, v_request.email, v_request.frequency, v_request.notes)
   returning id into v_company;
 
