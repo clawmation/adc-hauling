@@ -126,12 +126,14 @@ html:lang(vi) .field > label:not(.drop),html:lang(vi) .field > legend,html:lang(
 
 .who{padding:var(--s9) 0;overflow-x:clip}
 .who-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--s9)}
-/* one above the other, each a photo across the whole screen that fades into its centered words */
+/* one above the other, each a photo across the whole screen that fades into its centered words; the photo is
+   low enough that its heading and list share the screen with it */
 .door{display:flex;flex-direction:column;align-items:center;gap:var(--s5)}
-.door img{display:block;width:100vw;max-width:none;height:clamp(420px,39vw,680px);object-fit:cover;
+.door img{display:block;width:100vw;max-width:none;height:clamp(260px,23vw,400px);object-fit:cover;object-position:center 62%;
   -webkit-mask-image:linear-gradient(to bottom,#000 60%,transparent 100%);mask-image:linear-gradient(to bottom,#000 60%,transparent 100%)}
+.door:last-child img{object-position:center 34%}
 .door-body{display:flex;flex-direction:column;align-items:center;width:100%;max-width:560px;text-align:center}
-.door h2{margin:0;font:200 var(--t-h2)/1.1 var(--sans);letter-spacing:-.04em}
+.door h2{margin:0;font:300 var(--t-h1)/1.1 var(--sans);letter-spacing:-.04em}
 .door .for{margin:var(--s3) 0 var(--s5);color:var(--muted)}
 .door ul{list-style:none;margin:0 0 var(--s5);padding:0;width:100%}
 .door li{padding:var(--s4) 0;border-top:1px solid var(--line)}
