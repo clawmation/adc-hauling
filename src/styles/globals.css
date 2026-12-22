@@ -126,13 +126,11 @@ html:lang(vi) .field > label:not(.drop),html:lang(vi) .field > legend,html:lang(
 
 .who{padding:var(--s9) 0;overflow-x:clip}
 .who-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--s9)}
-/* one above the other, each a photo across the whole screen that fades into its centered words; the photo is
-   low enough that its heading and list share the screen with it */
-.door{display:flex;flex-direction:column;align-items:center;gap:var(--s5)}
-.door img{display:block;width:100vw;max-width:none;height:clamp(260px,23vw,400px);object-fit:cover;object-position:center 62%;
-  -webkit-mask-image:linear-gradient(to bottom,#000 60%,transparent 100%);mask-image:linear-gradient(to bottom,#000 60%,transparent 100%)}
-.door:last-child img{object-position:center 34%}
-.door-body{display:flex;flex-direction:column;align-items:center;width:100%;max-width:560px;text-align:center}
+/* one row each: a photo in half the page width with its words beside it, sides swapped on the second row */
+.door{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:var(--s8);align-items:center}
+.door img{display:block;width:100%;height:480px;object-fit:cover;border-radius:var(--r-btn)}
+.door:last-child img{order:1}
+.door-body{display:flex;flex-direction:column;align-items:flex-start}
 .door h2{margin:0;font:300 var(--t-h1)/1.1 var(--sans);letter-spacing:-.04em}
 .door .for{margin:var(--s3) 0 var(--s5);color:var(--muted)}
 .door ul{list-style:none;margin:0 0 var(--s5);padding:0;width:100%}
@@ -146,8 +144,11 @@ html:lang(vi) .field > label:not(.drop),html:lang(vi) .field > legend,html:lang(
   .hero{min-height:0;padding:var(--s8) 0}
   .who{padding:var(--s8) 0}
   .who-grid{gap:var(--s8)}
-  .door img{height:auto;aspect-ratio:3/2;-webkit-mask-image:linear-gradient(to bottom,#000 55%,transparent 100%);mask-image:linear-gradient(to bottom,#000 55%,transparent 100%)}
-  .door-body{align-items:flex-start;max-width:none;text-align:left}
+  /* the photo spans the screen and fades into the words below it */
+  .door{display:flex;flex-direction:column;gap:var(--s5)}
+  .door:last-child img{order:0}
+  .door img{width:100vw;max-width:none;height:auto;aspect-ratio:3/2;border-radius:0;-webkit-mask-image:linear-gradient(to bottom,#000 55%,transparent 100%);mask-image:linear-gradient(to bottom,#000 55%,transparent 100%)}
+  .door-body{width:100%}
 }
 
 /* inner pages (residential, business, privacy, sent): the title shares the first screen with the page's main list,
