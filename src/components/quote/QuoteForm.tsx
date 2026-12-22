@@ -116,12 +116,21 @@ export function QuoteForm({
     focusId.current = null
   })
 
-  // A request that expired, or used every photo number, starts over: its photos go, the text stays.
+  const goTo = (s: 1 | 2) => {
+    setStep(s)
+    focusId.current = `step${s}-heading`
+  }
+
+  // A request that expired, or used every photo number, starts over: its photos go, the text stays,
+  // and the form goes back to step 1, where the photos are added again (as for an expired submit).
   // The message is set while rendering, since the reset below clears sessionError.
   if (sessionError === 'expired' && alert !== 'expired') setAlert('expired')
   useEffect(() => {
-    if (sessionError === 'expired') resetSession()
-  }, [sessionError, resetSession])
+    if (sessionError !== 'expired') return
+    resetSession()
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- the same reset as resetSession's, and as an expired submit's
+    if (step === 2) goTo(1)
+  }, [sessionError, resetSession, step])
 
   const shownAlert: Alert | null = sessionError === 'turnstile' || sessionError === 'rate_limited' ? 'blocked' : alert
   const failed = photos.filter((p) => p.status === 'failed').length
@@ -130,11 +139,6 @@ export function QuoteForm({
   const set = <K extends keyof Values>(key: K, value: Values[K]) => {
     setValues((v) => ({ ...v, [key]: value }))
     setErrors((e) => (e[key] ? { ...e, [key]: undefined } : e))
-  }
-
-  const goTo = (s: 1 | 2) => {
-    setStep(s)
-    focusId.current = `step${s}-heading`
   }
 
   /** Shows the errors, on the step of the first one, and focuses that field. */

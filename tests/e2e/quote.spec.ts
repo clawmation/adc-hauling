@@ -225,6 +225,29 @@ test('expired request shows the re-add or call message', async ({ page }) => {
   await expect(page.locator('#phone')).toHaveValue('+1 555 555 0100')
 })
 
+test('a request that expires while a photo uploads goes back to step 1, like an expired send', async ({ page }) => {
+  const t = en.quote
+  await open(page)
+  let release!: () => void
+  const held = new Promise<void>((resolve) => (release = resolve))
+  // the photo's slot request waits until the visitor is on step 2, then answers that the request expired
+  await page.route('**/api/quotes', async (route) => {
+    if (route.request().postDataJSON()?.action !== 'more') return route.fallback()
+    await held
+    await route.fulfill({ status: 410, json: { error: 'expired' } })
+  })
+  await fillStep1(page, 'en', [small])
+  await page.getByRole('button', { name: t.continue }).click()
+  await expect(page.getByRole('heading', { name: t.detailsHeading })).toBeFocused()
+  release()
+
+  await expect(page.getByRole('heading', { name: t.jobHeading })).toBeFocused()
+  await expect(page.locator('.steps li').first()).toHaveAttribute('aria-current', 'step')
+  await expect(page.locator('form').getByRole('alert')).toContainText(t.expired.split('{phone}')[0].trim())
+  await expect(page.locator('.thumb-cell')).toHaveCount(0)
+  await expect(page.getByLabel(t.description)).toHaveValue('Sofa góc, hai tấm nệm')
+})
+
 test('the form is locked while the request is sending', async ({ page }) => {
   const t = en.quote
   const ids = await open(page)
