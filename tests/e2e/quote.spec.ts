@@ -47,8 +47,8 @@ for (const lang of ['en', 'vi'] as const)
     const ids = await open(page, lang)
     await fillStep1(page, lang, [big, small])
     await page.getByRole('button', { name: t.quote.continue }).click()
-    await page.getByLabel(t.quote.name, { exact: true }).fill('Lan Nguyen')
-    await page.getByLabel(t.quote.phone, { exact: true }).fill('(555) 555-0100')
+    await page.locator('#name').fill('Lan Nguyen')
+    await page.locator('#phone').fill('(555) 555-0100')
     await page.getByRole('textbox', { name: t.quote.email }).fill('lan@example.com')
     await expect(page.getByRole('button', { name: t.quote.send })).toBeEnabled({ timeout: 60_000 })
     await page.getByRole('button', { name: t.quote.send }).click()
@@ -109,28 +109,34 @@ test('quote page has no sideways scroll at 320 in both languages', async ({ page
   }
 })
 
-test('step 1 errors are shown and focused', async ({ page }) => {
+test('only a missing or bad ZIP code stops step 1', async ({ page }) => {
   const t = en.quote
-  const e = en.formErrors
   await open(page)
-  await page.getByRole('button', { name: t.continue }).click()
-  const photos = page.locator('#photos')
-  await expect(photos).toBeFocused()
-  await expect(photos).toHaveAttribute('aria-invalid', 'true')
-  await expect(photos).toHaveAccessibleDescription(e.photosMin)
-  await expect(page.getByLabel(t.description)).toHaveAttribute('aria-invalid', 'true')
-  await expect(page.getByLabel(t.description)).toHaveAccessibleDescription(e.required)
-  await expect(page.getByLabel(t.zip)).toHaveAccessibleDescription(e.zip)
-  await expect(page.getByRole('heading', { name: t.jobHeading })).toBeVisible()
-
-  // with photos, the first invalid field in the page's order is the description
-  await page.getByLabel(t.zip).fill('9410')
-  await page.getByLabel(t.photos.add, { exact: false }).setInputFiles([small])
-  await page.getByRole('button', { name: t.continue }).click()
-  await expect(page.getByLabel(t.description)).toBeFocused()
-  await expect(photos).not.toHaveAttribute('aria-invalid', 'true')
-  await settled(page)
+  const zip = page.getByLabel(t.zip)
+  for (const value of ['', '9410']) {
+    await zip.fill(value)
+    await page.getByRole('button', { name: t.continue }).click()
+    await expect(zip).toBeFocused()
+    await expect(zip).toHaveAccessibleDescription(en.formErrors.zip)
+    await expect(page.locator('#step1 [aria-invalid="true"]')).toHaveCount(1)
+  }
 })
+
+for (const lang of ['en', 'vi'] as const)
+  test(`a request with only a ZIP code is sent (${lang})`, async ({ page }) => {
+    const t = dicts[lang]
+    const ids = await open(page, lang)
+    await page.getByLabel(t.quote.zip).fill('02134')
+    await page.getByRole('button', { name: t.quote.continue }).click()
+    await expect(page.getByText(t.quote.reachNote)).toBeVisible()
+    await page.getByRole('button', { name: t.quote.send }).click()
+    await expect(page).toHaveURL(`${prefix[lang]}/quote/sent`)
+    expect(ids).toHaveLength(1)
+    await waitNotified(ids[0])
+    expect(await getRow(ids[0])).toMatchObject({ zip: '02134', name: null, phone: null, email: null, address: null, description: null })
+    // no address to write to, so only the owner hears about it
+    expect(outboxFor(ids[0]).map((m) => m.idempotencyKey.split('/')[0])).toEqual(['quote-owner'])
+  })
 
 test('back keeps step 1 values', async ({ page }) => {
   const t = en.quote
@@ -140,7 +146,7 @@ test('back keeps step 1 values', async ({ page }) => {
   await page.getByRole('radio', { name: t.kindBusiness }).check()
   await page.getByRole('button', { name: t.continue }).click()
   await expect(page.locator('.steps li').nth(1)).toHaveAttribute('aria-current', 'step')
-  await page.getByLabel(t.name, { exact: true }).fill('Lan Nguyen')
+  await page.locator('#name').fill('Lan Nguyen')
   await page.getByRole('button', { name: t.back }).click()
   await expect(page.getByRole('heading', { name: t.jobHeading })).toBeFocused()
   await expect(page.locator('.steps li').first()).toHaveAttribute('aria-current', 'step')
@@ -150,7 +156,7 @@ test('back keeps step 1 values', async ({ page }) => {
   await expect(page.getByRole('radio', { name: t.kindBusiness })).toBeChecked()
   await expect(tile(page, 'small.jpg')).toBeVisible()
   await page.getByRole('button', { name: t.continue }).click()
-  await expect(page.getByLabel(t.name, { exact: true })).toHaveValue('Lan Nguyen')
+  await expect(page.locator('#name')).toHaveValue('Lan Nguyen')
   await settled(page)
 })
 
@@ -184,8 +190,8 @@ test('upload failure can be retried', async ({ page }) => {
   await expect(tile(page, 'small.jpg').locator('.thumb')).toHaveAttribute('data-status', 'failed')
 
   await page.getByRole('button', { name: t.continue }).click()
-  await page.getByLabel(t.name, { exact: true }).fill('Lan Nguyen')
-  await page.getByLabel(t.phone, { exact: true }).fill('555.555.0100')
+  await page.locator('#name').fill('Lan Nguyen')
+  await page.locator('#phone').fill('555.555.0100')
   await expect(page.getByRole('button', { name: t.send })).toBeDisabled()
   await expect(page.getByText(t.photos.someFailed)).toBeVisible()
   await expect(page.getByRole('button', { name: t.photos.retryAll })).toBeVisible()
@@ -195,7 +201,7 @@ test('upload failure can be retried', async ({ page }) => {
   await expect(tile(page, 'small.jpg').locator('.thumb')).toHaveAttribute('data-status', 'done', { timeout: 60_000 })
   await page.getByRole('button', { name: t.continue }).click()
   await expect(page.getByRole('button', { name: t.send })).toBeEnabled()
-  await expect(page.getByLabel(t.name, { exact: true })).toHaveValue('Lan Nguyen')
+  await expect(page.locator('#name')).toHaveValue('Lan Nguyen')
   expect(ids).toHaveLength(1)
 })
 
@@ -205,8 +211,8 @@ test('expired request shows the re-add or call message', async ({ page }) => {
   await page.route('**/api/quotes/*/submit', (route) => route.fulfill({ status: 410, json: { error: 'expired' } }))
   await fillStep1(page, 'en', [small])
   await page.getByRole('button', { name: t.continue }).click()
-  await page.getByLabel(t.name, { exact: true }).fill('Lan Nguyen')
-  await page.getByLabel(t.phone, { exact: true }).fill('+1 555 555 0100')
+  await page.locator('#name').fill('Lan Nguyen')
+  await page.locator('#phone').fill('+1 555 555 0100')
   await expect(page.getByRole('button', { name: t.send })).toBeEnabled({ timeout: 60_000 })
   await page.getByRole('button', { name: t.send }).click()
 
@@ -258,8 +264,8 @@ test('the form is locked while the request is sending', async ({ page }) => {
   })
   await fillStep1(page, 'en', [small])
   await page.getByRole('button', { name: t.continue }).click()
-  await page.getByLabel(t.name, { exact: true }).fill('Lan Nguyen')
-  await page.getByLabel(t.phone, { exact: true }).fill('(555) 555-0100')
+  await page.locator('#name').fill('Lan Nguyen')
+  await page.locator('#phone').fill('(555) 555-0100')
   await expect(page.getByRole('button', { name: t.send })).toBeEnabled({ timeout: 60_000 })
   await page.getByRole('button', { name: t.send }).click()
 

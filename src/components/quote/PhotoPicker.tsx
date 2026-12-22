@@ -27,7 +27,6 @@ export function PhotoPicker({
   onRemove,
   onRetry,
   dict: d,
-  required,
   error,
 }: {
   photos: PhotoItem[]
@@ -36,15 +35,13 @@ export function PhotoPicker({
   onRemove: (id: string) => void
   onRetry: (id: string) => void
   dict: Dict
-  required: boolean
   error?: string | null
 }) {
   const [ignored, setIgnored] = useState(0)
   return (
     <div className="field" role="group" aria-labelledby="photos-label">
       <span className="field-label" id="photos-label">
-        {d.label}
-        {!required && <> <span className="opt">{d.optional}</span></>}
+        {d.label} <span className="opt">{d.optional}</span>
       </span>
       <label className="drop" htmlFor="photos">
         <svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true">

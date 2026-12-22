@@ -147,10 +147,8 @@ export function QuoteForm({
   }
 
   const step1Errors = (): Errors => {
-    const errs: Errors = {}
-    if (!photos.some((p) => p.status !== 'rejected')) errs.photos = 'photosMin'
     const job = jobSchema.safeParse({ description: values.description, zip: values.zip, preferredDate: values.preferredDate })
-    return job.success ? errs : { ...errs, ...issuesToFieldErrors(job.error) }
+    return job.success ? {} : issuesToFieldErrors(job.error)
   }
 
   const step2Errors = (): Errors => {
@@ -261,11 +259,12 @@ export function QuoteForm({
           onRemove={uploads.remove}
           onRetry={uploads.retry}
           dict={d.photos}
-          required
           error={err('photos')}
         />
         <div className="field">
-          <label htmlFor="items">{d.description}</label>
+          <label htmlFor="items">
+            {d.description} <span className="opt">{d.optional}</span>
+          </label>
           <textarea id="items" value={values.description} onChange={(e) => set('description', e.target.value)} {...a11y('description', 'items')} />
           <FieldError id="items-error" message={err('description')} />
         </div>
@@ -293,14 +292,19 @@ export function QuoteForm({
 
       <div className="step" id="step2" hidden={step !== 2}>
         <h2 id="step2-heading" tabIndex={-1}>{d.detailsHeading}</h2>
+        <p className="field-note">{d.reachNote}</p>
         <div className="row">
           <div className="field">
-            <label htmlFor="name">{d.name}</label>
+            <label htmlFor="name">
+              {d.name} <span className="opt">{d.optional}</span>
+            </label>
             <input id="name" autoComplete="name" value={values.name} onChange={(e) => set('name', e.target.value)} {...a11y('name', 'name')} />
             <FieldError id="name-error" message={err('name')} />
           </div>
           <div className="field">
-            <label htmlFor="phone">{d.phone}</label>
+            <label htmlFor="phone">
+              {d.phone} <span className="opt">{d.optional}</span>
+            </label>
             <input id="phone" type="tel" autoComplete="tel" value={values.phone} onChange={(e) => set('phone', e.target.value)} {...a11y('phone', 'phone')} />
             <FieldError id="phone-error" message={err('phone')} />
           </div>

@@ -57,6 +57,13 @@ const phone = z
     }),
   )
 
+/** Empty means not given (null). A given phone must be valid. */
+const optionalPhone = z
+  .string({ error: 'phone' satisfies MessageKey })
+  .optional()
+  .transform((s) => ((s ?? '').trim() === '' ? null : s!))
+  .pipe(phone.nullable())
+
 /** Empty means not given (null). A given email must be valid. */
 const email = z
   .string(REQ)
@@ -87,7 +94,7 @@ export function localIsoDate(d: Date): string {
  */
 export function makeJobSchema(now: () => Date) {
   return z.object({
-    description: text(500),
+    description: optionalText(500),
     zip: z
       .string({ error: 'zip' satisfies MessageKey })
       .trim()
@@ -111,30 +118,22 @@ export function makeJobSchema(now: () => Date) {
 
 export const jobSchema = makeJobSchema(() => new Date())
 
+/** Everything here is optional: the quote form requires only the ZIP code. */
 const detailsShape = {
-  name: text(100),
-  phone,
+  name: optionalText(100),
+  phone: optionalPhone,
   email,
   address: optionalText(200),
   contactPref,
 }
 
-const requireEmailForPref = (
-  v: { contactPref: string; email: string | null },
-  ctx: z.RefinementCtx,
-) => {
-  if (v.contactPref === 'email' && v.email === null)
-    ctx.addIssue({ code: 'custom', path: ['email'], message: 'emailNeeded' satisfies MessageKey })
-}
-
-export const detailsSchema = z.object(detailsShape, REQ).superRefine(requireEmailForPref)
+export const detailsSchema = z.object(detailsShape, REQ)
 
 /** "This is for": the quote form's kind. Business accounts have their own form. */
 const quoteKind = z.enum(['home', 'business'], REQ)
 
 export const quoteFieldsSchema = z
   .object({ kind: quoteKind, ...jobSchema.shape, ...detailsShape }, REQ)
-  .superRefine(requireEmailForPref)
 
 export const businessAccountSchema = z.object({
   company: text(120),
@@ -211,7 +210,7 @@ export const submitRequestSchema = z.discriminatedUnion('form', [
     form: z.literal('quote', REQ),
     submitToken: z.string(REQ).min(1, REQ),
     fields: quoteFieldsSchema,
-    photos: photoList(photoManifestEntrySchema, 1),
+    photos: photoList(photoManifestEntrySchema, 0),
   }, REQ),
   z.object({
     form: z.literal('business_account', REQ),

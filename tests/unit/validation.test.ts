@@ -66,11 +66,9 @@ describe('job', () => {
     expect(ok.data?.description).toBe('ệ'.repeat(500))
     expect(parseJob({ ...job, description: 'a'.repeat(501) }).error?.issues[0].message).toBe('tooLong')
   })
-  test('description is trimmed and required', () => {
+  test('description is trimmed and optional', () => {
     expect(parseJob({ ...job, description: '  hi  ' }).data?.description).toBe('hi')
-    expect(issuesToFieldErrors(parseJob({ ...job, description: '   ' }).error!)).toEqual({
-      description: 'required',
-    })
+    expect(parseJob({ ...job, description: '   ' }).data?.description).toBe('')
   })
 })
 
@@ -84,10 +82,9 @@ describe('details', () => {
       phone: 'phone',
     })
   })
-  test('name is required', () => {
-    expect(issuesToFieldErrors(parseDetails({ ...details, name: ' ' }).error!)).toEqual({
-      name: 'required',
-    })
+  test('name and phone are optional, empty phone is stored as null', () => {
+    const r = parseDetails({ ...details, name: ' ', phone: ' ' })
+    expect(r.data).toMatchObject({ name: '', phone: null, email: null })
   })
   test('empty email is stored as null', () => {
     expect(parseDetails({ ...details, email: '' }).data?.email).toBeNull()
@@ -98,14 +95,18 @@ describe('details', () => {
     })
     expect(parseDetails({ ...details, email: 'sam@example.com' }).data?.email).toBe('sam@example.com')
   })
-  test('email required when contact pref is email', () => {
-    const r = parseDetails({ ...details, contactPref: 'email', email: '' })
-    expect(issuesToFieldErrors(r.error!)).toEqual({ email: 'emailNeeded' })
+  test('email is optional even when contact pref is email', () => {
+    expect(parseDetails({ ...details, contactPref: 'email', email: '' }).data?.email).toBeNull()
     expect(parseDetails({ ...details, contactPref: 'email', email: 'a@b.co' }).success).toBe(true)
   })
 })
 
 describe('quote fields', () => {
+  test('only the ZIP code has to be typed', () => {
+    const blank = { kind: 'home', contactPref: 'text', description: '', preferredDate: '', name: '', phone: '', email: '', address: '' }
+    expect(quoteFieldsSchema.safeParse({ ...blank, zip: '95112' }).success).toBe(true)
+    expect(issuesToFieldErrors(quoteFieldsSchema.safeParse({ ...blank, zip: '' }).error!)).toEqual({ zip: 'zip' })
+  })
   test('kind is home or business', () => {
     for (const kind of ['home', 'business']) expect(quoteFieldsSchema.safeParse({ ...quoteFields, kind }).data?.kind).toBe(kind)
     for (const kind of [undefined, 'business_account', 'office'])
@@ -184,8 +185,7 @@ describe('requests', () => {
   test('honeypot must be empty and photos within limits', () => {
     const quote = { form: 'quote', submitToken: 'tok', fields: quoteFields, photos: [manifestEntry] }
     expect(submitRequestSchema.safeParse(quote).success).toBe(true)
-    const none = submitRequestSchema.safeParse({ ...quote, photos: [] })
-    expect(issuesToFieldErrors(none.error!)).toEqual({ photos: 'photosMin' })
+    expect(submitRequestSchema.safeParse({ ...quote, photos: [] }).success).toBe(true)
     const eleven = Array.from({ length: 11 }, (_, i) => ({ ...manifestEntry, n: i + 1 }))
     const many = submitRequestSchema.safeParse({ ...quote, photos: eleven })
     expect(issuesToFieldErrors(many.error!)).toEqual({ photos: 'photosMax' })

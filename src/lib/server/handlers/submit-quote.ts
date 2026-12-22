@@ -57,14 +57,14 @@ function toColumns(input: SubmitInput): SubmitColumns {
   const f = input.fields
   return {
     kind: f.kind,
-    name: f.name,
+    name: orNull(f.name),
     phone: f.phone,
     email: f.email,
     contactPref: f.contactPref,
     zip: f.zip,
     address: orNull(f.address),
     preferredDate: f.preferredDate ?? null,
-    description: f.description,
+    description: orNull(f.description),
   }
 }
 

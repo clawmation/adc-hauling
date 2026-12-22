@@ -73,10 +73,10 @@ export async function routeFromIp(page: Page, ip: string): Promise<string[]> {
   return ids
 }
 
-export type QuoteRow = { id: string; status: string; locale: string; kind: string; zip: string | null; phone: string | null }
+export type QuoteRow = { id: string; status: string; locale: string; kind: string; zip: string | null; phone: string | null; name: string | null; email: string | null; address: string | null; description: string | null }
 
 export async function getRow(id: string): Promise<QuoteRow> {
-  const { data } = await db.from('quote_requests').select('id, status, locale, kind, zip, phone').eq('id', id).single().throwOnError()
+  const { data } = await db.from('quote_requests').select('id, status, locale, kind, zip, name, phone, email, address, description').eq('id', id).single().throwOnError()
   return data as QuoteRow
 }
 

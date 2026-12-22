@@ -274,7 +274,6 @@ export function BusinessForm({
             onRemove={uploads.remove}
             onRetry={uploads.retry}
             dict={photosDict}
-            required={false}
             error={err('photos')}
           />
           <div className="field">

@@ -158,7 +158,7 @@ test('invalid fields → 400 with message keys', async () => {
     deps,
   )
   expect(several.response.status).toBe(400)
-  expect((await several.response.json()).fields).toEqual({ kind: 'required', phone: 'phone', photos: 'photosMin' })
+  expect((await several.response.json()).fields).toEqual({ kind: 'required', phone: 'phone' })
 
   const notJson = await handleSubmitQuote(submitReq('not json'), quoteId, deps)
   expect(notJson.response.status).toBe(400)
