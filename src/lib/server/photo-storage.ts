@@ -1,6 +1,6 @@
 import 'server-only'
 import type { SupabaseClient } from '@supabase/supabase-js'
-import { PHOTO_EXTS, type PhotoExt } from '@/lib/photos/types'
+import { MAX_PHOTO_N, PHOTO_EXTS, type PhotoExt } from '@/lib/photos/types'
 
 export const BUCKET = 'quote-photos'
 
@@ -12,8 +12,6 @@ export type UploadTarget = {
   thumbToken: string | null
 }
 
-/** Photo numbers run from 0 to 29: reserve_photo_slots hands out at most 30 per request. */
-const MAX_PHOTO_N = 29
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 
 // Every storage path is built here, so nothing outside these checks can name another

@@ -1,7 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { SUBMIT_TOKEN_TTL_MS } from '@/lib/server/handlers/start-quote'
-import { handleSubmitQuote } from '@/lib/server/handlers/submit-quote'
-import { listUploaded, removePaths } from '@/lib/server/photo-storage'
+import { handleSubmitQuote, type SubmitResult } from '@/lib/server/handlers/submit-quote'
+import { BUCKET, listUploaded, removePaths } from '@/lib/server/photo-storage'
 import { getQuote } from '@/lib/server/quotes-repo'
 import { db } from '../helpers/db'
 import { testDeps } from '../helpers/deps'
@@ -31,16 +31,29 @@ const photoRows = async (id: string) => {
 
 const status = async (id: string) => (await getQuote(db, id))!.status
 
+/** The real service client with some members replaced, for tests that need a race or a failure. */
+const dbWith = (over: Record<string, unknown>): SupabaseClient =>
+  new Proxy(db, {
+    get(target, prop) {
+      if (typeof prop === 'string' && prop in over) return over[prop]
+      const v = Reflect.get(target, prop, target)
+      return typeof v === 'function' ? v.bind(target) : v
+    },
+  })
+
 test('valid submit saves fields and photos, returns afterSend', async () => {
   const { quoteId, submitToken, uploads } = await startAndUpload(1)
   const { response, afterSend } = await handleSubmitQuote(submitReq({ submitToken, photos: manifest(uploads) }), quoteId, deps)
   expect(response.status).toBe(200)
   expect(await response.json()).toEqual({ ok: true })
   expect(afterSend).not.toBeNull()
+  // Sent before anything else, so the row is `new` for as short a time as possible.
+  await afterSend!()
+  expect(memory.sent).toHaveLength(2)
 
   const row = await getQuote(db, quoteId)
   expect(row).toMatchObject({
-    status: 'new',
+    status: 'notified',
     kind: 'business',
     zip: '02134',
     phone: '+15555550100',
@@ -55,10 +68,6 @@ test('valid submit saves fields and photos, returns afterSend', async () => {
   expect(await photoRows(quoteId)).toEqual([
     { n: 0, path: `quotes/${quoteId}/0.jpg`, thumb_path: `quotes/${quoteId}/0-thumb.jpg`, width: 1, height: 1, bytes: JPEG.length },
   ])
-
-  await afterSend!()
-  expect(memory.sent).toHaveLength(2)
-  expect(await status(quoteId)).toBe('notified')
 })
 
 test('second submit with same token is a no-op', async () => {
@@ -163,7 +172,8 @@ test('uploaded files not in the manifest are deleted', async () => {
   const photos = manifest(uploads.slice(0, 1)).map((p) => ({ ...p, thumb: false }))
   const res = await handleSubmitQuote(submitReq({ submitToken, photos }), quoteId, deps)
   expect(res.response.status).toBe(200)
-  await quarantine(quoteId)
+  await res.afterSend!()
+  expect(await status(quoteId)).toBe('notified')
   expect(await listUploaded(db, quoteId)).toEqual(new Set(['0.jpg']))
   expect(await photoRows(quoteId)).toEqual([
     { n: 0, path: `quotes/${quoteId}/0.jpg`, thumb_path: null, width: 1, height: 1, bytes: JPEG.length },
@@ -174,10 +184,10 @@ test('business account with no photos', async () => {
   const { quoteId, submitToken } = await startAndUpload(0, 'business_account')
   const res = await handleSubmitQuote(submitReq({ form: 'business_account', submitToken, photos: [] }), quoteId, deps)
   expect(res.response.status).toBe(200)
-  expect(res.afterSend).not.toBeNull()
-  await quarantine(quoteId)
+  await res.afterSend!()
+  expect(memory.sent.map((e) => e.to)).toEqual([deps.ownerEmail, 'pat@example.com'])
   expect(await getQuote(db, quoteId)).toMatchObject({
-    status: 'new',
+    status: 'notified',
     kind: 'business_account',
     company: 'Acme Remodeling',
     name: 'Pat Kim',
@@ -217,10 +227,18 @@ test('photo numbers must be reserved and unique, else 400', async () => {
   const { quoteId, submitToken, uploads } = await startAndUpload(1)
   const [entry] = manifest(uploads)
   // 1 was never reserved (one slot); 30 is past any request's slots; 0 twice is a duplicate.
-  for (const photos of [[{ ...entry, n: 1 }], [entry, { ...entry, n: 30 }], [entry, entry]]) {
+  // -1, 1.5, 1000 and "1" fail the schema itself; the body is the same.
+  const bad = [
+    [{ ...entry, n: 1 }],
+    [entry, { ...entry, n: 30 }],
+    [entry, entry],
+    ...[-1, 1.5, 1000, '1'].map((n) => [{ ...entry, n }]),
+    [entry, { ...entry, n: -1, ext: 'svg' }],
+  ]
+  for (const photos of bad) {
     const res = await handleSubmitQuote(submitReq({ submitToken, photos }), quoteId, deps)
-    expect(res.response.status).toBe(400)
-    expect(await res.response.json()).toEqual({ error: 'invalid', fields: { photos: 'required' } })
+    expect(res.response.status, JSON.stringify(photos)).toBe(400)
+    expect(await res.response.json(), JSON.stringify(photos)).toEqual({ error: 'invalid', fields: { photos: 'required' } })
   }
   expect(await status(quoteId)).toBe('uploading')
   expect(await listUploaded(db, quoteId)).toEqual(new Set(['0.jpg', '0-thumb.jpg']))
@@ -230,7 +248,8 @@ test('an uppercase id in the URL finds the request; paths use its stored id', as
   const { quoteId, submitToken, uploads } = await startAndUpload(1)
   const res = await handleSubmitQuote(submitReq({ submitToken, photos: manifest(uploads) }), quoteId.toUpperCase(), deps)
   expect(res.response.status).toBe(200)
-  await quarantine(quoteId)
+  await res.afterSend!()
+  expect(await status(quoteId)).toBe('notified')
   expect((await photoRows(quoteId)).map((p) => [p.path, p.thumb_path])).toEqual([
     [`quotes/${quoteId}/0.jpg`, `quotes/${quoteId}/0-thumb.jpg`],
   ])
@@ -247,9 +266,9 @@ test('afterSend never rejects, and logs no customer data', async () => {
   })
   const { quoteId, submitToken, uploads } = await startAndUpload(1)
   const { response, afterSend } = await handleSubmitQuote(submitReq({ submitToken, photos: manifest(uploads) }), quoteId, failing)
-  expect(response.status).toBe(200)
   // The send below fails before it touches the row, which stays `new`.
   await quarantine(quoteId)
+  expect(response.status).toBe(200)
   const logged = vi.spyOn(console, 'error').mockImplementation(() => {})
   try {
     broken = true
@@ -261,4 +280,69 @@ test('afterSend never rejects, and logs no customer data', async () => {
   }
   expect(memory.tried).toHaveLength(0)
   expect(await status(quoteId)).toBe('new')
+})
+
+test('a submit that loses a race removes nothing; the winner keeps every photo', async () => {
+  const { quoteId, submitToken, uploads } = await startAndUpload(2)
+  // The winner submits both photos. It runs between the loser's storage listing and the
+  // loser's submit_quote call, so both saw 0 and 1 in storage.
+  let winner: SubmitResult | null = null
+  const racing = testDeps({
+    email: memory,
+    db: dbWith({
+      rpc: (fn: string, args: object) => ({
+        throwOnError: async () => {
+          if (fn === 'submit_quote' && !winner)
+            winner = await handleSubmitQuote(submitReq({ submitToken, photos: manifest(uploads) }), quoteId, deps)
+          return db.rpc(fn, args).throwOnError()
+        },
+      }),
+    }),
+  })
+  // The loser submits only photo 0.
+  const loser = await handleSubmitQuote(submitReq({ submitToken, photos: manifest(uploads.slice(0, 1)) }), quoteId, racing)
+  const won = winner as SubmitResult | null
+  expect(won?.response.status).toBe(200)
+  await won!.afterSend!()
+  expect(memory.sent).toHaveLength(2)
+
+  expect(loser.response.status).toBe(200)
+  expect(await loser.response.json()).toEqual({ ok: true })
+  expect(loser.afterSend).toBeNull()
+  expect(await listUploaded(db, quoteId)).toEqual(new Set(['0.jpg', '0-thumb.jpg', '1.jpg', '1-thumb.jpg']))
+  expect((await photoRows(quoteId)).map((p) => p.n)).toEqual([0, 1])
+  expect(await status(quoteId)).toBe('notified')
+})
+
+test('a storage error while removing leftovers still saves and sends', async () => {
+  const { quoteId, submitToken, uploads } = await startAndUpload(2)
+  type Bucket = ReturnType<typeof db.storage.from>
+  const real = () => db.storage.from(BUCKET)
+  const failing = testDeps({
+    email: memory,
+    db: dbWith({
+      storage: {
+        from: () => ({
+          list: (...a: Parameters<Bucket['list']>) => real().list(...a),
+          createSignedUrl: (...a: Parameters<Bucket['createSignedUrl']>) => real().createSignedUrl(...a),
+          remove: async () => ({ data: null, error: { message: 'storage down at quotes/x' } }),
+        }),
+      },
+    }),
+  })
+  const logged = vi.spyOn(console, 'error').mockImplementation(() => {})
+  let res: SubmitResult
+  try {
+    res = await handleSubmitQuote(submitReq({ submitToken, photos: manifest(uploads.slice(0, 1)) }), quoteId, failing)
+    expect(logged).toHaveBeenCalledWith('orphan removal failed', quoteId, 'Error')
+    expect(JSON.stringify(logged.mock.calls)).not.toContain('storage down')
+  } finally {
+    logged.mockRestore()
+  }
+  expect(res.response.status).toBe(200)
+  await res.afterSend!()
+  expect(memory.sent).toHaveLength(2)
+  expect(await status(quoteId)).toBe('notified')
+  // The leftover photo is still there; the request's folder goes with the daily cleanup.
+  expect(await listUploaded(db, quoteId)).toEqual(new Set(['0.jpg', '0-thumb.jpg', '1.jpg', '1-thumb.jpg']))
 })

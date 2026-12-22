@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import { locales } from '@/i18n/locales'
-import { PHOTO_EXTS } from '@/lib/photos/types'
+import { MAX_PHOTO_N, PHOTO_EXTS } from '@/lib/photos/types'
 
 export type MessageKey =
   | 'required'
@@ -152,7 +152,7 @@ export const businessAccountSchema = z.object({
 export type QuoteFields = z.infer<typeof quoteFieldsSchema>
 export type BusinessAccountFields = z.infer<typeof businessAccountSchema>
 
-const photoNumber = z.number(REQ).int(REQ).min(0, REQ).max(999, REQ)
+const photoNumber = z.number(REQ).int(REQ).min(0, REQ).max(MAX_PHOTO_N, REQ)
 const photoExt = z.enum(PHOTO_EXTS, REQ)
 
 /**

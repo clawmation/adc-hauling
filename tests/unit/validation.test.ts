@@ -2,6 +2,7 @@ import { describe, expect, test } from 'vitest'
 import {
   MESSAGE_KEYS,
   businessAccountSchema,
+  photoManifestEntrySchema,
   photoManifestSchema,
   photoRequestSchema,
   quoteFieldsSchema,
@@ -199,6 +200,11 @@ describe('requests', () => {
     expect(
       submitRequestSchema.safeParse({ ...quote, photos: [{ ...manifestEntry, width: null, height: null, thumb: false }] }).success,
     ).toBe(true)
+  })
+  test('manifest photo numbers run from 0 to 29', () => {
+    for (const n of [0, 29]) expect(photoManifestEntrySchema.safeParse({ ...manifestEntry, n }).success).toBe(true)
+    for (const n of [-1, 1.5, 30, 1000, '1'])
+      expect(photoManifestEntrySchema.safeParse({ ...manifestEntry, n }).success, String(n)).toBe(false)
   })
   test('field errors from a submit are keyed by joined path', () => {
     const r = submitRequestSchema.safeParse({

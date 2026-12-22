@@ -1,5 +1,6 @@
 import 'server-only'
 import { z } from 'zod'
+import { MAX_PHOTO_N } from '@/lib/photos/types'
 import { issuesToFieldErrors, submitRequestSchema, type MessageKey } from '@/lib/validation/quote'
 import { tokenMatches } from '../crypto'
 import type { Deps } from '../deps'
@@ -10,8 +11,6 @@ import { inTime } from './start-quote'
 
 export type SubmitResult = { response: Response; afterSend: (() => Promise<unknown>) | null }
 
-/** Photo numbers run from 0 to 29 (reserve_photo_slots hands out at most 30). */
-const MAX_PHOTO_N = 29
 const uuid = z.uuid()
 
 const done = (body: object, status = 200): SubmitResult => ({ response: Response.json(body, { status }), afterSend: null })
@@ -21,6 +20,21 @@ const fileName = (path: string) => path.slice(path.lastIndexOf('/') + 1)
 const orNull = (s: string) => (s === '' ? null : s)
 
 type SubmitInput = z.infer<typeof submitRequestSchema>
+
+/**
+ * Field errors keyed by the form's field names (`zip`, not `fields.zip`). Every problem with the
+ * photo list is the one key `photos`: its count message (photosMin, photosMax) when there is
+ * one, otherwise `required`, as for a bad manifest entry.
+ */
+function fieldErrors(error: z.ZodError): Record<string, MessageKey> {
+  const out: Record<string, MessageKey> = {}
+  for (const [key, message] of Object.entries(issuesToFieldErrors(error))) {
+    if (!/^photos(\.|$)/.test(key)) out[key.replace(/^fields\./, '')] = message
+    else if (key === 'photos' && (message === 'photosMin' || message === 'photosMax')) out.photos = message
+    else out.photos ??= 'required'
+  }
+  return out
+}
 
 /** The form's fields as columns. Kind stays `business_account` for that form (set at start). */
 function toColumns(input: SubmitInput): SubmitColumns {
@@ -54,18 +68,16 @@ function toColumns(input: SubmitInput): SubmitColumns {
 }
 
 /**
- * POST /api/quotes/{id}/submit. Checks the token, that every photo in the manifest was uploaded,
- * removes uploads the manifest left out, then saves the form and photos and sets status `new`.
+ * POST /api/quotes/{id}/submit. Checks the token and that every photo in the manifest was
+ * uploaded, saves the form and photos and sets status `new`, then removes uploads the manifest
+ * left out.
  * `afterSend` sends the emails; the route runs it after the response. A repeated submit of a
  * request that already left `uploading` is a 200 with nothing to send.
  */
 export async function handleSubmitQuote(req: Request, quoteId: string, deps: Deps): Promise<SubmitResult> {
-  // 1. The schema. Field errors are keyed by the form's field names, e.g. `zip`.
+  // 1. The schema.
   const parsed = submitRequestSchema.safeParse(await req.json().catch(() => undefined))
-  if (!parsed.success) {
-    const fields = issuesToFieldErrors(parsed.error)
-    return invalid(Object.fromEntries(Object.entries(fields).map(([k, v]) => [k.replace(/^fields\./, ''), v])))
-  }
+  if (!parsed.success) return invalid(fieldErrors(parsed.error))
   const input = parsed.data
 
   // 2. The request. Every path below is built from row.id, the stored (lowercase) id, never the URL's.
@@ -103,12 +115,18 @@ export async function handleSubmitQuote(req: Request, quoteId: string, deps: Dep
     .map((p) => p.n)
   if (missing.length > 0) return done({ error: 'photos_missing', missing }, 409)
 
-  // 7. Files the manifest left out (photos the customer removed) are deleted.
-  const keep = new Set(photos.flatMap((p) => (p.thumbPath ? [p.path, p.thumbPath] : [p.path])).map(fileName))
-  await removeFiles(deps.db, row.id, [...uploaded].filter((name) => !keep.has(name)))
-
-  // 8. Saved at once; false when another submit got there first.
+  // 7. Saved at once; false when another submit got there first.
   if (!(await submitQuote(deps.db, row.id, toColumns(input), photos, deps.now()))) return done({ ok: true })
+
+  // 8. Only the submit that saved deletes the files its manifest left out (photos the customer
+  // removed), so a losing submit can't delete the saved photos. Best effort: the request is
+  // already saved, and a leftover file only stays in its folder until the request is deleted.
+  const keep = new Set(photos.flatMap((p) => (p.thumbPath ? [p.path, p.thumbPath] : [p.path])).map(fileName))
+  try {
+    await removeFiles(deps.db, row.id, [...uploaded].filter((name) => !keep.has(name)))
+  } catch (e) {
+    console.error('orphan removal failed', row.id, e instanceof Error ? e.name : typeof e)
+  }
 
   // 9. Never rejects: a failed send stays `new` for the notify cron. Logs no customer data.
   const id = row.id
