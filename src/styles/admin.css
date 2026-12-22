@@ -80,7 +80,7 @@
 }
 
 /* the business pages (/account) share all of the above */
-.adm-hdr .lang{margin-left:0;font-size:var(--t-ui)}
+.adm-hdr .lang{order:0;margin-left:0;font-size:var(--t-ui)}
 .login .lead{margin:var(--s3) 0 0;color:var(--muted);font-size:var(--t-body)}
 .aside{margin:var(--s5) 0 0;color:var(--muted);font-size:var(--t-ui)}
 .aside a{color:var(--blue);text-decoration:none}
