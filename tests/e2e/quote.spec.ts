@@ -1,0 +1,237 @@
+// Runs in the phone project only (see playwright.config.ts). Every request these tests start is
+// real and lands in the production project, so tests/e2e/db.ts tags, tracks and deletes it.
+import { join } from 'node:path'
+import { expect, test, type Page } from '@playwright/test'
+import en from '@/i18n/dictionaries/en.json' with { type: 'json' }
+import vi from '@/i18n/dictionaries/vi.json' with { type: 'json' }
+import { site } from '@/config/site'
+import { BUCKET, photoPath, thumbPath } from '@/lib/server/photo-storage'
+import { cleanup, db, getRow, outboxFor, testIp, routeFromIp, waitNotified } from './db'
+import { FIXTURES } from './global-setup'
+import { overflowing } from './overflow'
+
+const big = join(FIXTURES, 'big.jpg')
+const small = join(FIXTURES, 'small.jpg')
+const broken = join(FIXTURES, 'broken.heic')
+const notes = join(FIXTURES, 'notes.txt')
+
+const dicts = { en, vi }
+const prefix = { en: '', vi: '/vi' }
+
+test.afterAll(cleanup)
+
+/** Opens the quote page with this test's own IP on every /api/quotes request. */
+async function open(page: Page, lang: 'en' | 'vi' = 'en', query = '') {
+  const ids = await routeFromIp(page, testIp(test.info().parallelIndex))
+  await page.goto(`${prefix[lang]}/quote${query}`)
+  return ids
+}
+
+const tile = (page: Page, name: string) => page.locator('.thumb-cell', { hasText: name })
+
+/** Waits until no photo is still being prepared or uploaded. */
+async function settled(page: Page) {
+  await expect(page.locator('.thumb[data-status="preparing"], .thumb[data-status="uploading"]')).toHaveCount(0, { timeout: 60_000 })
+}
+
+async function fillStep1(page: Page, lang: 'en' | 'vi', files: string[]) {
+  const t = dicts[lang].quote
+  await page.getByLabel(t.photos.add, { exact: false }).setInputFiles(files)
+  await page.getByLabel(t.description).fill('Sofa góc, hai tấm nệm')
+  await page.getByLabel(t.zip).fill('02134')
+}
+
+for (const lang of ['en', 'vi'] as const)
+  test(`quote request end to end (${lang})`, async ({ page }) => {
+    const t = dicts[lang]
+    const ids = await open(page, lang)
+    await fillStep1(page, lang, [big, small])
+    await page.getByRole('button', { name: t.quote.continue }).click()
+    await page.getByLabel(t.quote.name, { exact: true }).fill('Lan Nguyen')
+    await page.getByLabel(t.quote.phone, { exact: true }).fill('(555) 555-0100')
+    await page.getByRole('textbox', { name: t.quote.email }).fill('lan@example.com')
+    await expect(page.getByRole('button', { name: t.quote.send })).toBeEnabled({ timeout: 60_000 })
+    // Turnstile's script is on the page once
+    await expect(page.locator('script[src^="https://challenges.cloudflare.com/turnstile/"]')).toHaveCount(1)
+    await page.getByRole('button', { name: t.quote.send }).click()
+    await expect(page).toHaveURL(`${prefix[lang]}/quote/sent`)
+    await expect(page.locator('h1')).toHaveText(t.sent.heading)
+
+    expect(ids).toHaveLength(1)
+    const id = ids[0]
+    await waitNotified(id)
+    const row = await getRow(id)
+    expect(row).toMatchObject({ locale: lang, kind: 'home', zip: '02134', phone: '+15555550100' })
+    const { count } = await db.from('quote_photos').select('id', { count: 'exact', head: true }).eq('quote_id', id)
+    expect(count).toBe(2)
+
+    const mails = outboxFor(id)
+    expect(mails.find((m) => m.idempotencyKey.startsWith(`quote-customer/${id}/`))!.subject).toBe(t.email.subject)
+    expect(mails.find((m) => m.idempotencyKey.startsWith(`quote-owner/${id}/`))!.text).toContain(
+      lang === 'vi' ? 'Language: Vietnamese' : 'Language: English',
+    )
+  })
+
+test('resized upload is at most 2000px', async ({ page }) => {
+  const ids = await open(page)
+  await page.getByLabel(en.quote.photos.add, { exact: false }).setInputFiles([big])
+  await expect(page.locator('.thumb[data-status="done"]')).toHaveCount(1, { timeout: 60_000 })
+  expect(ids).toHaveLength(1)
+  const download = async (path: string) => {
+    const { data, error } = await db.storage.from(BUCKET).download(path)
+    expect(error).toBeNull()
+    return jpegSize(Buffer.from(await data!.arrayBuffer()))
+  }
+  // the 4032x3024 photo arrives at 2000 px on the long edge, with a 400 px thumbnail
+  expect(await download(photoPath(ids[0], 0, 'jpg'))).toEqual({ width: 2000, height: 1500 })
+  expect(await download(thumbPath(ids[0], 0))).toEqual({ width: 400, height: 300 })
+})
+
+test('?for=business preselects A business', async ({ page }) => {
+  await open(page, 'en', '?for=business')
+  await expect(page.getByRole('radio', { name: en.quote.kindBusiness })).toBeChecked()
+  await page.goto('/vi/quote?for=other')
+  await expect(page.getByRole('radio', { name: vi.quote.kindHome })).toBeChecked()
+})
+
+test('quote page has no sideways scroll at 320 in both languages', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 700 })
+  for (const lang of ['en', 'vi'] as const) {
+    const t = dicts[lang].quote
+    await open(page, lang)
+    expect(await overflowing(page)).toEqual([])
+    await fillStep1(page, lang, [small, notes])
+    await expect(tile(page, 'notes.txt')).toContainText(t.photos.notImage)
+    await settled(page)
+    expect(await overflowing(page)).toEqual([])
+    await page.getByRole('button', { name: t.continue }).click()
+    await expect(page.getByRole('heading', { name: t.detailsHeading })).toBeFocused()
+    expect(await overflowing(page)).toEqual([])
+    await page.unrouteAll({ behavior: 'wait' })
+  }
+})
+
+test('step 1 errors are shown and focused', async ({ page }) => {
+  const t = en.quote
+  const e = en.formErrors
+  await open(page)
+  await page.getByRole('button', { name: t.continue }).click()
+  const photos = page.locator('#photos')
+  await expect(photos).toBeFocused()
+  await expect(photos).toHaveAttribute('aria-invalid', 'true')
+  await expect(photos).toHaveAccessibleDescription(e.photosMin)
+  await expect(page.getByLabel(t.description)).toHaveAttribute('aria-invalid', 'true')
+  await expect(page.getByLabel(t.description)).toHaveAccessibleDescription(e.required)
+  await expect(page.getByLabel(t.zip)).toHaveAccessibleDescription(e.zip)
+  await expect(page.getByRole('heading', { name: t.jobHeading })).toBeVisible()
+
+  // with photos, the first invalid field in the page's order is the description
+  await page.getByLabel(t.zip).fill('9410')
+  await page.getByLabel(t.photos.add, { exact: false }).setInputFiles([small])
+  await page.getByRole('button', { name: t.continue }).click()
+  await expect(page.getByLabel(t.description)).toBeFocused()
+  await expect(photos).not.toHaveAttribute('aria-invalid', 'true')
+  await settled(page)
+})
+
+test('back keeps step 1 values', async ({ page }) => {
+  const t = en.quote
+  await open(page)
+  await fillStep1(page, 'en', [small])
+  await page.getByLabel(t.date, { exact: false }).fill('2099-01-15')
+  await page.getByRole('radio', { name: t.kindBusiness }).check()
+  await page.getByRole('button', { name: t.continue }).click()
+  await expect(page.locator('.steps li').nth(1)).toHaveAttribute('aria-current', 'step')
+  await page.getByLabel(t.name, { exact: true }).fill('Lan Nguyen')
+  await page.getByRole('button', { name: t.back }).click()
+  await expect(page.getByRole('heading', { name: t.jobHeading })).toBeFocused()
+  await expect(page.locator('.steps li').first()).toHaveAttribute('aria-current', 'step')
+  await expect(page.getByLabel(t.description)).toHaveValue('Sofa góc, hai tấm nệm')
+  await expect(page.getByLabel(t.zip)).toHaveValue('02134')
+  await expect(page.getByLabel(t.date, { exact: false })).toHaveValue('2099-01-15')
+  await expect(page.getByRole('radio', { name: t.kindBusiness })).toBeChecked()
+  await expect(tile(page, 'small.jpg')).toBeVisible()
+  await page.getByRole('button', { name: t.continue }).click()
+  await expect(page.getByLabel(t.name, { exact: true })).toHaveValue('Lan Nguyen')
+  await settled(page)
+})
+
+test('the preferred date cannot be before the local today', async ({ page }) => {
+  await open(page)
+  const today = await page.evaluate(() => {
+    const d = new Date()
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+  })
+  await expect(page.getByLabel(en.quote.date, { exact: false })).toHaveAttribute('min', today)
+})
+
+test('non-image and broken files', async ({ page }) => {
+  const t = en.quote
+  await open(page)
+  await page.getByLabel(t.photos.add, { exact: false }).setInputFiles([notes, broken])
+  await expect(tile(page, 'notes.txt').locator('.thumb')).toHaveAttribute('data-status', 'rejected')
+  await expect(tile(page, 'notes.txt')).toContainText(t.photos.notImage)
+  await expect(tile(page, 'broken.heic').locator('.thumb')).toHaveAttribute('data-status', 'done', { timeout: 60_000 })
+  await tile(page, 'notes.txt').getByRole('button', { name: t.photos.remove }).click()
+  await expect(tile(page, 'notes.txt')).toHaveCount(0)
+})
+
+test('upload failure can be retried', async ({ page }) => {
+  const t = en.quote
+  const ids = await open(page)
+  await page.route('**/storage/v1/object/upload/sign/**', (route) => route.abort(), { times: 1 })
+  await fillStep1(page, 'en', [small])
+  const retry = tile(page, 'small.jpg').getByRole('button', { name: t.photos.retry })
+  await expect(retry).toBeVisible({ timeout: 60_000 })
+  await expect(tile(page, 'small.jpg').locator('.thumb')).toHaveAttribute('data-status', 'failed')
+
+  await page.getByRole('button', { name: t.continue }).click()
+  await page.getByLabel(t.name, { exact: true }).fill('Lan Nguyen')
+  await page.getByLabel(t.phone, { exact: true }).fill('555.555.0100')
+  await expect(page.getByRole('button', { name: t.send })).toBeDisabled()
+  await expect(page.getByText(t.photos.someFailed)).toBeVisible()
+  await expect(page.getByRole('button', { name: t.photos.retryAll })).toBeVisible()
+
+  await page.getByRole('button', { name: t.back }).click()
+  await retry.click()
+  await expect(tile(page, 'small.jpg').locator('.thumb')).toHaveAttribute('data-status', 'done', { timeout: 60_000 })
+  await page.getByRole('button', { name: t.continue }).click()
+  await expect(page.getByRole('button', { name: t.send })).toBeEnabled()
+  await expect(page.getByLabel(t.name, { exact: true })).toHaveValue('Lan Nguyen')
+  expect(ids).toHaveLength(1)
+})
+
+test('expired request shows the re-add or call message', async ({ page }) => {
+  const t = en.quote
+  await open(page)
+  await page.route('**/api/quotes/*/submit', (route) => route.fulfill({ status: 410, json: { error: 'expired' } }))
+  await fillStep1(page, 'en', [small])
+  await page.getByRole('button', { name: t.continue }).click()
+  await page.getByLabel(t.name, { exact: true }).fill('Lan Nguyen')
+  await page.getByLabel(t.phone, { exact: true }).fill('+1 555 555 0100')
+  await expect(page.getByRole('button', { name: t.send })).toBeEnabled({ timeout: 60_000 })
+  await page.getByRole('button', { name: t.send }).click()
+
+  const alert = page.locator('form').getByRole('alert')
+  const [before] = t.expired.split('{phone}')
+  await expect(alert).toContainText(before.trim())
+  await expect(alert.getByRole('link', { name: site.phone.display })).toHaveAttribute('href', `tel:${site.phone.tel}`)
+  // the photos are gone, so they are added again; the typed details stay
+  await expect(page.locator('.thumb-cell')).toHaveCount(0)
+  await expect(page.getByLabel(t.description)).toHaveValue('Sofa góc, hai tấm nệm')
+  await expect(page.locator('#name')).toHaveValue('Lan Nguyen')
+  await expect(page.locator('#phone')).toHaveValue('+1 555 555 0100')
+})
+
+/** Width and height from a JPEG's start-of-frame marker. */
+function jpegSize(b: Buffer): { width: number; height: number } {
+  let i = 2
+  while (i < b.length) {
+    const marker = b[i + 1]
+    const len = b.readUInt16BE(i + 2)
+    if (marker >= 0xc0 && marker <= 0xcf && marker !== 0xc4 && marker !== 0xc8 && marker !== 0xcc)
+      return { height: b.readUInt16BE(i + 5), width: b.readUInt16BE(i + 7) }
+    i += 2 + len
+  }
+  throw new Error('no SOF marker')
+}

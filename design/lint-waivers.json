@@ -3,6 +3,11 @@
     "dead-band: the box truck photo fills the navy band around the junk and debris hauling headline",
     "screen-word-budget: the business and home lists (debris, cleanouts, furniture, appliances) are what customers scan before they request a quote, so they stay whole"
   ],
+  "/quote": [
+    "hero-balance: the request a quote page leads with the form; customers came here to send photos, not to read a hero",
+    "screen-word-budget: the quote form labels (photos, ZIP code, preferred date) are the content of this page",
+    "thin-section: the request a quote title introduces the form directly below it, and the form carries the page"
+  ],
   "/quote/sent": [],
   "/business": [],
   "/residential": [],
@@ -11,6 +16,11 @@
   "/vi": [
     "dead-band: hình xe tải giữ chỗ cho xe của ADC Hauling, phủ kín khoảng xanh quanh tiêu đề",
     "screen-word-budget: danh sách cho doanh nghiệp và gia đình (xà bần, nội thất, garage) là thứ khách hàng đọc trước khi xin báo giá, nên giữ nguyên"
+  ],
+  "/vi/quote": [
+    "hero-balance: trang báo giá của ADC Hauling mở đầu bằng mẫu đơn; khách vào đây để gửi hình, không phải để đọc giới thiệu",
+    "screen-word-budget: nhãn của mẫu đơn (hình ảnh, mã ZIP, ngày mong muốn) chính là nội dung của trang này",
+    "thin-section: tiêu đề dẫn thẳng vào mẫu đơn bên dưới (hình, mã ZIP, Email), và mẫu đơn là phần chính của trang"
   ],
   "/vi/quote/sent": [],
   "/vi/business": [],

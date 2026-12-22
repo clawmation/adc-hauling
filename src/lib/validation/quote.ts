@@ -75,6 +75,12 @@ const contactPref = z.enum(['text', 'call', 'email'], REQ)
 
 const isoDate = (d: Date) => d.toISOString().slice(0, 10)
 
+/** The browser's own calendar date as YYYY-MM-DD: the date picker's `min`, never the UTC date. */
+export function localIsoDate(d: Date): string {
+  const pad = (n: number) => String(n).padStart(2, '0')
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
+}
+
 /**
  * The floor is yesterday's UTC date. The browser sets `min` to the local today,
  * so this only stops clearly past dates and never rejects a customer's "today".

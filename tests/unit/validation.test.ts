@@ -9,6 +9,7 @@ import {
   jobSchema,
   detailsSchema,
   issuesToFieldErrors,
+  localIsoDate,
   makeJobSchema,
   startRequestSchema,
   submitRequestSchema,
@@ -246,4 +247,10 @@ describe('message keys', () => {
     for (const c of ['text', 'call']) expect(parseDetails({ ...details, contactPref: c }).success).toBe(true)
     expect(parseDetails({ ...details, contactPref: 'phone' }).success).toBe(false)
   })
+})
+
+test('localIsoDate is the local calendar date, not the UTC one', () => {
+  // Built from local parts, so it is 11:30 pm on Dec 21 wherever the test runs
+  expect(localIsoDate(new Date(2026, 11, 21, 23, 30))).toBe('2026-12-21')
+  expect(localIsoDate(new Date(2027, 0, 5, 0, 15))).toBe('2027-01-05')
 })

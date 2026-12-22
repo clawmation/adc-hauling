@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test'
 import { overflowing } from './overflow'
 
-const paths = ['/', '/quote/sent', '/business', '/residential', '/privacy']
+const paths = ['/', '/quote', '/quote/sent', '/business', '/residential', '/privacy']
 for (const base of paths) for (const lang of ['en', 'vi'] as const) {
   const url = lang === 'vi' ? (base === '/' ? '/vi' : `/vi${base}`) : base
   test(`${url} renders, has one h1, no sideways scroll at 320`, async ({ page }) => {
