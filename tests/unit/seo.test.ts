@@ -1,3 +1,4 @@
+import sitemap from '@/app/sitemap'
 import { localBusinessJsonLd, pageMetadata } from '@/lib/seo'
 import { site } from '@/config/site'
 
@@ -13,4 +14,10 @@ test('localBusinessJsonLd uses config values only', () => {
   expect(j['@type']).toBe('LocalBusiness')
   expect(j.telephone).toBe(site.phone.tel)
   expect(JSON.stringify(j)).not.toMatch(/licens|insur|years/i)
+})
+test('the sitemap lists every indexed page in both languages, and not the noindex sent page', () => {
+  const urls = sitemap().map((e) => new URL(e.url).pathname)
+  expect(urls).toHaveLength(10)
+  expect(urls).toContain('/vi/business')
+  expect(urls.filter((u) => u.includes('/quote/sent'))).toEqual([])
 })

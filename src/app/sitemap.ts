@@ -1,7 +1,8 @@
 import type { MetadataRoute } from 'next'
 import { localePath, locales } from '@/i18n/locales'
 
-const paths = ['/', '/quote', '/quote/sent', '/business', '/residential', '/privacy']
+// /quote/sent is left out: it is noindex
+const paths = ['/', '/quote', '/business', '/residential', '/privacy']
 
 export default function sitemap(): MetadataRoute.Sitemap {
   const base = (process.env.NEXT_PUBLIC_SITE_URL ?? 'http://localhost:3100').replace(/\/$/, '')
