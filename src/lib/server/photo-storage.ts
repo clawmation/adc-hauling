@@ -1,6 +1,6 @@
 import 'server-only'
 import type { SupabaseClient } from '@supabase/supabase-js'
-import type { PhotoExt } from '@/lib/photos/types'
+import { PHOTO_EXTS, type PhotoExt } from '@/lib/photos/types'
 
 export const BUCKET = 'quote-photos'
 
@@ -12,9 +12,31 @@ export type UploadTarget = {
   thumbToken: string | null
 }
 
-export const photoPath = (id: string, n: number, ext: PhotoExt) => `quotes/${id}/${n}.${ext}`
-export const thumbPath = (id: string, n: number) => `quotes/${id}/${n}-thumb.jpg`
-const folder = (id: string) => `quotes/${id}`
+/** Photo numbers run from 0 to 29: reserve_photo_slots hands out at most 30 per request. */
+const MAX_PHOTO_N = 29
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
+
+// Every storage path is built here, so nothing outside these checks can name another
+// folder or file. Ids are Postgres uuids, which are always lowercase.
+function folder(id: string): string {
+  if (!UUID.test(id)) throw new Error('photo path: id is not a request id')
+  return `quotes/${id}`
+}
+
+function photoNumber(n: number): number {
+  if (!Number.isInteger(n) || n < 0 || n > MAX_PHOTO_N)
+    throw new Error(`photo path: photo number must be an integer from 0 to ${MAX_PHOTO_N}`)
+  return n
+}
+
+export function photoPath(id: string, n: number, ext: PhotoExt): string {
+  if (!(PHOTO_EXTS as readonly string[]).includes(ext)) throw new Error('photo path: not a photo type')
+  return `${folder(id)}/${photoNumber(n)}.${ext}`
+}
+
+export function thumbPath(id: string, n: number): string {
+  return `${folder(id)}/${photoNumber(n)}-thumb.jpg`
+}
 
 function fail(what: string, error: { message: string }): never {
   throw new Error(`${what}: ${error.message}`)
@@ -33,10 +55,10 @@ export async function createUploadTargets(
   id: string,
   slots: { n: number; ext: PhotoExt; thumb: boolean }[],
 ): Promise<UploadTarget[]> {
+  // Every path is checked before any URL is signed.
+  const paths = slots.map(({ n, ext, thumb }) => ({ n, path: photoPath(id, n, ext), tPath: thumb ? thumbPath(id, n) : null }))
   return Promise.all(
-    slots.map(async ({ n, ext, thumb }) => {
-      const path = photoPath(id, n, ext)
-      const tPath = thumb ? thumbPath(id, n) : null
+    paths.map(async ({ n, path, tPath }) => {
       const [token, thumbToken] = await Promise.all([uploadToken(db, path), tPath ? uploadToken(db, tPath) : null])
       return { n, path, token, thumbPath: tPath, thumbToken }
     }),
@@ -45,8 +67,9 @@ export async function createUploadTargets(
 
 /** Object names (like `0.jpg`, `0-thumb.jpg`) in the request's folder. */
 export async function listUploaded(db: SupabaseClient, id: string): Promise<Set<string>> {
-  const { data, error } = await db.storage.from(BUCKET).list(folder(id), { limit: 1000 })
-  if (error) fail(`list ${folder(id)}`, error)
+  const dir = folder(id)
+  const { data, error } = await db.storage.from(BUCKET).list(dir, { limit: 1000 })
+  if (error) fail(`list ${dir}`, error)
   return new Set(data.map((o) => o.name))
 }
 

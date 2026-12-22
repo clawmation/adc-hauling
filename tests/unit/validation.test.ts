@@ -137,7 +137,7 @@ describe('requests', () => {
     locale: 'en',
     turnstileToken: 'tok',
     website: '',
-    photos: [{ n: 1, ext: 'jpg', thumb: true }],
+    photos: [{ ext: 'jpg', thumb: true }],
   }
   test('honeypot must be empty', () => {
     expect(startRequestSchema.safeParse(start).success).toBe(true)
@@ -149,8 +149,15 @@ describe('requests', () => {
   })
   test('start allows 0 to 10 photos', () => {
     expect(startRequestSchema.safeParse({ ...start, photos: [] }).success).toBe(true)
-    const eleven = Array.from({ length: 11 }, (_, i) => ({ n: i + 1, ext: 'png', thumb: false }))
+    const eleven = Array.from({ length: 11 }, () => ({ ext: 'png', thumb: false }))
     expect(startRequestSchema.safeParse({ ...start, photos: eleven }).success).toBe(false)
+  })
+  test('photo requests carry no number: the server assigns them', () => {
+    expect(photoRequestSchema.parse({ n: 7, ext: 'heic', thumb: false })).toEqual({ ext: 'heic', thumb: false })
+    expect(photoRequestSchema.safeParse({ ext: 'svg', thumb: true }).success).toBe(false)
+    expect(photoRequestSchema.safeParse({ ext: 'jpg' }).success).toBe(false)
+    const parsed = startRequestSchema.parse({ ...start, photos: [{ n: 3, ext: 'jpg', thumb: true }] })
+    expect(parsed.photos).toEqual([{ ext: 'jpg', thumb: true }])
   })
   test('more needs a quote id and at least one photo', () => {
     const more = { action: 'more', quoteId: uuid, submitToken: 'tok', photos: start.photos }

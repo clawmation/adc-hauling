@@ -10,6 +10,7 @@ import {
 } from '@/lib/server/photo-storage'
 import {
   MAX_NOTIFY_ATTEMPTS,
+  NotUploadingError,
   SlotLimitError,
   claimForNotify,
   deleteOldRateLimits,
@@ -92,6 +93,18 @@ test('photo slots are sequential and capped at 30', async () => {
   expect(await reservePhotoSlots(db, id, 25)).toEqual(Array.from({ length: 25 }, (_, i) => i + 5))
   await expect(reservePhotoSlots(db, id, 1)).rejects.toBeInstanceOf(SlotLimitError)
   expect((await getQuote(db, id))!.photoSlots).toBe(30)
+})
+
+test('photo slots are only reserved while the request is uploading', async () => {
+  const id = await newQuote()
+  expect(await reservePhotoSlots(db, id, 1)).toEqual([0])
+  await submitQuote(db, id, columns, [], later)
+  await expect(reservePhotoSlots(db, id, 1)).rejects.toBeInstanceOf(NotUploadingError)
+  expect((await getQuote(db, id))!.photoSlots).toBe(1)
+  // an unknown id is neither error
+  const unknown = reservePhotoSlots(db, crypto.randomUUID(), 1)
+  await expect(unknown).rejects.not.toBeInstanceOf(NotUploadingError)
+  await expect(unknown).rejects.not.toBeInstanceOf(SlotLimitError)
 })
 
 test('submitQuote only succeeds once', async () => {
@@ -268,6 +281,22 @@ test('signed upload target accepts an upload and listUploaded sees it', async ()
   expect(await listUploaded(db, id)).toEqual(new Set(['0.jpg']))
   await deleteQuoteFolder(db, id)
   expect(await listUploaded(db, id)).toEqual(new Set())
+})
+
+test('the bucket takes only the listed photo types', async () => {
+  const types = ['image/jpeg', 'image/png', 'image/webp', 'image/heic', 'image/heif', 'image/gif']
+  const { data: bucket } = await db.storage.getBucket(BUCKET)
+  expect(bucket).toMatchObject({ public: false, file_size_limit: 15728640, allowed_mime_types: types })
+
+  const id = await newQuote()
+  const [target] = await createUploadTargets(db, id, [{ n: 0, ext: 'jpg', thumb: false }])
+  const upload = (body: Buffer, contentType: string) =>
+    anon.storage.from(BUCKET).uploadToSignedUrl(target.path, target.token, body, { contentType })
+  const svg = Buffer.from('<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>')
+  expect((await upload(svg, 'image/svg+xml')).error).not.toBeNull()
+  expect(await listUploaded(db, id)).toEqual(new Set())
+  for (const type of types) expect((await upload(JPEG, type)).error, type).toBeNull()
+  expect(await listUploaded(db, id)).toEqual(new Set(['0.jpg']))
 })
 
 test('anon key cannot read quote_requests or the bucket', async () => {

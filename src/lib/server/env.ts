@@ -19,3 +19,8 @@ export function requireEnv(name: EnvName): string {
   if (!value) throw new Error(`Missing environment variable ${name}`)
   return value
 }
+
+/** The variable's value, or null when it is unset or empty. */
+export function optionalEnv(name: EnvName): string | null {
+  return process.env[name] || null
+}

@@ -58,11 +58,21 @@ const HOUR = 3_600_000
 const PHOTO_COLUMNS = 'n, path, thumb_path, width, height, bytes'
 /** Postgres invalid_text_representation, e.g. an id that is not a uuid. */
 const INVALID_TEXT = '22P02'
+/** Raised by reserve_photo_slots (migration 20261221010000_tighten). */
+const SLOT_LIMIT = 'P0030'
+const NOT_UPLOADING = 'P0031'
 
 export class SlotLimitError extends Error {
   constructor() {
     super('A quote request can reserve at most 30 photo slots')
     this.name = 'SlotLimitError'
+  }
+}
+
+export class NotUploadingError extends Error {
+  constructor() {
+    super('Photo slots can only be reserved while the request is uploading')
+    this.name = 'NotUploadingError'
   }
 }
 
@@ -86,10 +96,15 @@ export async function createQuote(
   return { id: data.id }
 }
 
-/** The next `count` photo numbers for the request. Throws SlotLimitError past 30, reserving none. */
+/**
+ * The next `count` photo numbers for the request. Reserves none and throws SlotLimitError
+ * past 30, or NotUploadingError once the request has left `uploading`.
+ */
 export async function reservePhotoSlots(db: SupabaseClient, id: string, count: number): Promise<number[]> {
   const { data, error } = await db.rpc('reserve_photo_slots', { p_id: id, p_count: count })
-  if (error) throw error.message === 'photo slot limit' ? new SlotLimitError() : error
+  if (error?.code === SLOT_LIMIT) throw new SlotLimitError()
+  if (error?.code === NOT_UPLOADING) throw new NotUploadingError()
+  if (error) throw error
   return data
 }
 

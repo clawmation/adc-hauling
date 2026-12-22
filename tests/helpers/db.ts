@@ -1,21 +1,16 @@
 import { randomBytes } from 'node:crypto'
-import { existsSync, readFileSync } from 'node:fs'
 import { createClient } from '@supabase/supabase-js'
 import { afterAll, afterEach } from 'vitest'
 import { deleteQuoteFolder } from '@/lib/server/photo-storage'
 import { createQuote } from '@/lib/server/quotes-repo'
 import { createServiceClient } from '@/lib/server/supabase'
-import { assertTestTarget } from './target-guard'
+import { assertEnvTestTarget } from './target-guard'
 
 // Integration tests run against the hosted project, which is production. Nothing here
 // touches it unless SUPABASE_TEST_PROJECT, NEXT_PUBLIC_SUPABASE_URL and the linked CLI
 // project all agree. Tests never reset or truncate: each run deletes only what it made.
-const linkedRefFile = new URL('../../supabase/.temp/project-ref', import.meta.url)
-assertTestTarget({
-  testProject: process.env.SUPABASE_TEST_PROJECT,
-  url: process.env.NEXT_PUBLIC_SUPABASE_URL,
-  linkedRef: existsSync(linkedRefFile) ? readFileSync(linkedRefFile, 'utf8') : undefined,
-})
+// The integration setup file checks this too; checking here also covers other importers.
+assertEnvTestTarget()
 
 /** Unique to this test file's run. Every row a test creates carries it, e.g. `ipHash: ${marker}:ip1`. */
 export const marker = `test-${Date.now()}-${randomBytes(4).toString('hex')}`

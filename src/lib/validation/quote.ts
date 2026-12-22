@@ -151,9 +151,11 @@ export type BusinessAccountFields = z.infer<typeof businessAccountSchema>
 const photoNumber = z.number(REQ).int(REQ).min(0, REQ).max(999, REQ)
 const photoExt = z.enum(PHOTO_EXTS, REQ)
 
-/** What the browser asks for before uploading: one signed URL per entry. */
+/**
+ * What the browser asks for before uploading: one signed URL per entry. It sends no photo
+ * number; the server assigns them from the request's reserved slots.
+ */
 export const photoRequestSchema = z.object({
-  n: photoNumber,
   ext: photoExt,
   thumb: z.boolean(REQ),
 }, REQ)

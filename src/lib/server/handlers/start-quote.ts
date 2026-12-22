@@ -1,0 +1,80 @@
+import 'server-only'
+import type { PhotoExt } from '@/lib/photos/types'
+import { startRequestSchema } from '@/lib/validation/quote'
+import { clientIp, hashIp, hashToken, newSubmitToken } from '../crypto'
+import type { Deps } from '../deps'
+import { createUploadTargets, type UploadTarget } from '../photo-storage'
+import {
+  NotUploadingError,
+  SlotLimitError,
+  createQuote,
+  getQuote,
+  hitRateLimit,
+  reservePhotoSlots,
+} from '../quotes-repo'
+
+/** A submit token works for 2 hours from the start of its request. */
+export const SUBMIT_TOKEN_TTL_MS = 2 * 60 * 60 * 1000
+
+const ERROR_STATUS = {
+  invalid: 400,
+  turnstile: 403,
+  rate_limited: 429,
+  token: 401,
+  expired: 410,
+  too_many_photos: 400,
+} as const
+
+type ErrorCode = keyof typeof ERROR_STATUS
+
+// The body names the error only: no validation details and no English text.
+const fail = (error: ErrorCode) => Response.json({ error }, { status: ERROR_STATUS[error] })
+
+/** Reserves the next photo numbers and signs an upload for each; the browser never picks a number. */
+async function reserveUploads(
+  deps: Deps,
+  id: string,
+  photos: { ext: PhotoExt; thumb: boolean }[],
+): Promise<UploadTarget[]> {
+  if (photos.length === 0) return []
+  const slots = await reservePhotoSlots(deps.db, id, photos.length)
+  return createUploadTargets(deps.db, id, photos.map((p, i) => ({ n: slots[i], ext: p.ext, thumb: p.thumb })))
+}
+
+/**
+ * POST /api/quotes.
+ * - `start` opens a request (status `uploading`) and returns its id, its submit token and the
+ *   signed upload targets for its photos.
+ * - `more` adds upload targets to an open request, given its submit token.
+ */
+export async function handleStartQuote(req: Request, deps: Deps): Promise<Response> {
+  // 1. The schema. It also holds the honeypot: `website` must be empty.
+  const parsed = startRequestSchema.safeParse(await req.json().catch(() => undefined))
+  if (!parsed.success) return fail('invalid')
+  const input = parsed.data
+
+  if (input.action === 'start') {
+    const ip = clientIp(req.headers)
+    const ipHash = hashIp(ip, deps.ipSalt)
+    if (!(await hitRateLimit(deps.db, ipHash, deps.now()))) return fail('rate_limited')
+    if (!(await deps.verifyTurnstile(input.turnstileToken, ip))) return fail('turnstile')
+    const { token, hash } = newSubmitToken()
+    const kind = input.form === 'quote' ? 'home' : 'business_account'
+    const { id } = await createQuote(deps.db, { locale: input.locale, kind, tokenHash: hash, ipHash })
+    const uploads = await reserveUploads(deps, id, input.photos)
+    return Response.json({ quoteId: id, submitToken: token, uploads })
+  }
+
+  const row = await getQuote(deps.db, input.quoteId)
+  if (!row || row.submitTokenHash !== hashToken(input.submitToken)) return fail('token')
+  if (deps.now().getTime() - Date.parse(row.createdAt) > SUBMIT_TOKEN_TTL_MS) return fail('expired')
+  if (row.status !== 'uploading') return fail('expired')
+  try {
+    return Response.json({ uploads: await reserveUploads(deps, row.id, input.photos) })
+  } catch (e) {
+    if (e instanceof SlotLimitError) return fail('too_many_photos')
+    // Submitted between the status check above and the reservation.
+    if (e instanceof NotUploadingError) return fail('expired')
+    throw e
+  }
+}

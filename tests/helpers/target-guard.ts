@@ -1,3 +1,5 @@
+import { existsSync, readFileSync } from 'node:fs'
+
 /** The project ref in a hosted Supabase URL (`https://<ref>.supabase.co`), or null for anything else. */
 export function refFromUrl(url: string | undefined): string | null {
   if (!url) return null
@@ -24,4 +26,14 @@ export function assertTestTarget(t: {
     throw new Error('NEXT_PUBLIC_SUPABASE_URL is not the SUPABASE_TEST_PROJECT project; refusing to touch a database')
   if (t.linkedRef?.trim() !== want)
     throw new Error('supabase/.temp/project-ref is not the SUPABASE_TEST_PROJECT project; refusing to touch a database')
+}
+
+/** assertTestTarget on this process's environment and the CLI's linked project. */
+export function assertEnvTestTarget(): void {
+  const linkedRefFile = new URL('../../supabase/.temp/project-ref', import.meta.url)
+  assertTestTarget({
+    testProject: process.env.SUPABASE_TEST_PROJECT,
+    url: process.env.NEXT_PUBLIC_SUPABASE_URL,
+    linkedRef: existsSync(linkedRefFile) ? readFileSync(linkedRefFile, 'utf8') : undefined,
+  })
 }
