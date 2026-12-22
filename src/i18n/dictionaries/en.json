@@ -9,6 +9,15 @@
     "headline": "Junk and debris hauling, priced from photos.",
     "lead": "We haul for homeowners, contractors and property managers. Send photos of the load and we’ll reply with a price.",
     "businessAccounts": "Business accounts",
+    "howHeading": "How it works",
+    "how": {
+      "photos": { "name": "Send photos", "text": "Add up to 10 photos from your phone or computer, and your ZIP code." },
+      "price": { "name": "Get a price", "text": "We look over the photos and reply by text, call or email, whichever you choose." },
+      "haul": { "name": "We haul it away", "text": "If the price works for you, we set a day and come get it." }
+    },
+    "askHeading": "Got something to haul?",
+    "askLead": "Send photos and we’ll reply with a price.",
+    "askCall": "Call",
     "who": "Who we work for",
     "business": {
       "heading": "For businesses",

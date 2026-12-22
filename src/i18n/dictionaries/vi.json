@@ -9,6 +9,15 @@
     "headline": "Dọn đồ bỏ và xà bần, báo giá qua hình.",
     "lead": "Chúng tôi nhận dọn cho chủ nhà, nhà thầu và công ty quản lý bất động sản. Quý khách gửi hình những thứ cần dọn, chúng tôi sẽ báo giá.",
     "businessAccounts": "Tài khoản doanh nghiệp",
+    "howHeading": "Cách làm việc",
+    "how": {
+      "photos": { "name": "Gửi hình", "text": "Quý khách gửi tối đa 10 hình từ điện thoại hoặc máy tính, kèm mã ZIP." },
+      "price": { "name": "Nhận báo giá", "text": "Chúng tôi xem hình rồi báo giá qua tin nhắn, điện thoại hoặc email, theo cách quý khách chọn." },
+      "haul": { "name": "Chúng tôi đến dọn", "text": "Nếu quý khách đồng ý với giá, hai bên hẹn ngày và chúng tôi đến dọn đi." }
+    },
+    "askHeading": "Có đồ cần dọn?",
+    "askLead": "Quý khách gửi hình, chúng tôi sẽ báo giá.",
+    "askCall": "Gọi",
     "who": "Khách hàng của chúng tôi",
     "business": {
       "heading": "Cho doanh nghiệp",

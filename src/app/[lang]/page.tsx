@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { Header } from '@/components/Header'
 import { Footer } from '@/components/Footer'
+import { site } from '@/config/site'
 import { getDictionary } from '@/i18n/get-dictionary'
 import { hasLocale, localePath } from '@/i18n/locales'
 import { pageMetadata } from '@/lib/seo'
@@ -13,6 +14,13 @@ export async function generateMetadata({ params }: PageProps<'/[lang]'>): Promis
   if (!hasLocale(lang)) notFound()
   const dict = await getDictionary(lang)
   return pageMetadata(lang, '/', { title: dict.home.title, description: dict.home.description })
+}
+
+// a camera, a price tag and a box truck, drawn on a 48px grid
+const stepIcons = {
+  photos: <><path d="M6 15h9l3-5h12l3 5h9v24H6z" /><circle cx="24" cy="26" r="7" /></>,
+  price: <><path d="M6 8h17l19 19-15 15L6 23z" /><circle cx="15" cy="17" r="2.5" /></>,
+  haul: <><path d="M4 11h25v24H4zM29 19h8l7 8v8H29z" /><circle cx="13" cy="36" r="4" fill="var(--panel)" /><circle cx="36" cy="36" r="4" fill="var(--panel)" /></>,
 }
 
 export default async function Home({ params }: PageProps<'/[lang]'>) {
@@ -50,6 +58,25 @@ export default async function Home({ params }: PageProps<'/[lang]'>) {
         </div>
       </div>
 
+      <section className="how" aria-labelledby="how">
+        <div className="wrap">
+          <h2 id="how">{h.howHeading}</h2>
+          <ol className="how-steps">
+            {(['photos', 'price', 'haul'] as const).map((step, i) => (
+              <li key={step}>
+                <svg width="48" height="48" viewBox="0 0 48 48" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" aria-hidden="true">
+                  {stepIcons[step]}
+                </svg>
+                <div>
+                  <h3>{i + 1}. {h.how[step].name}</h3>
+                  <p>{h.how[step].text}</p>
+                </div>
+              </li>
+            ))}
+          </ol>
+        </div>
+      </section>
+
       <section className="who" aria-label={h.who}>
         <div className="wrap who-grid">
           <article className="door" id="business">
@@ -78,6 +105,21 @@ export default async function Home({ params }: PageProps<'/[lang]'>) {
               </Link>
             </div>
           </article>
+        </div>
+      </section>
+
+      <section className="ask" aria-labelledby="ask">
+        <div className="wrap">
+          <div>
+            <h2 id="ask">{h.askHeading}</h2>
+            <p className="lead">{h.askLead}</p>
+          </div>
+          <div className="ctas">
+            <Link className="btn btn-primary" href={quote}>
+              {dict.header.getQuote} <svg width="16" height="16" aria-hidden="true"><use href="#arrow" /></svg>
+            </Link>
+            <a className="btn btn-outline" href={`tel:${site.phone.tel}`}>{h.askCall} {site.phone.display}</a>
+          </div>
         </div>
       </section>
 
