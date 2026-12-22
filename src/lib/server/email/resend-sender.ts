@@ -5,15 +5,18 @@ import type { EmailSender, OutgoingEmail } from './types'
 /** The part of the Resend client this sender uses; tests pass a fake. */
 export type ResendEmails = Pick<Resend['emails'], 'send'>
 
-/** A send that has not answered by then counts as failed, so a hung call can't hold a cron run or outlive the claim lease. */
-const SEND_TIMEOUT_MS = 20_000
+/**
+ * A send that has not answered by then counts as failed, so one request's two emails take at
+ * most 20 s: inside the submit route's 30 s maxDuration and the notify cron's time budget.
+ */
+const SEND_TIMEOUT_MS = 10_000
 
 type SendResult = Awaited<ReturnType<EmailSender['send']>>
 
 /**
  * Sends through Resend, with the email's idempotency key. Any error, including a 409 for a
  * reused key, is a failed send: a 409 does not prove the email went out. So is a send with no
- * answer in 20 seconds (`timeout`); it may still go out, and a retry may then send it twice.
+ * answer in 10 seconds (`timeout`); it may still go out, and a retry may then send it twice.
  */
 export function createResendSender(apiKey: string, emails: ResendEmails = new Resend(apiKey).emails): EmailSender {
   async function attempt(e: OutgoingEmail): Promise<SendResult> {

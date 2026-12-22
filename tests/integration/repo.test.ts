@@ -22,7 +22,9 @@ import {
   hitRateLimit,
   listDueForNotify,
   listQuotesToDelete,
+  listUnreportedFailures,
   markEmailSent,
+  markFailuresReported,
   markNotified,
   recordNotifyFailure,
   reservePhotoSlots,
@@ -397,6 +399,34 @@ test('deleteOldRateLimits removes windows older than an hour in its scope', asyn
   }
 })
 
+test('listUnreportedFailures lists failed rows of its scope not yet reported, oldest first; markFailuresReported stamps only those still unreported', async () => {
+  // All submitted in 2999, so no cron ever sends them; the live scope skips test rows anyway.
+  const failed = async (submittedAt: Date, ipHash?: string) => {
+    const id = await submittedWithAttempts(MAX_NOTIFY_ATTEMPTS, { submittedAt, ipHash })
+    await db.from('quote_requests').update({ status: 'failed' }).eq('id', id).throwOnError()
+    return id
+  }
+  const second = await failed(new Date('2999-02-01T00:00:00Z'))
+  const first = await failed(new Date('2999-01-01T00:00:00Z'))
+  const earlier = new Date('2999-03-01T00:00:00Z')
+  const reported = await failed(new Date('2998-12-01T00:00:00Z'))
+  await db.from('quote_requests').update({ failure_reported_at: earlier.toISOString() }).eq('id', reported).throwOnError()
+  const otherRun = await failed(new Date('2998-12-01T00:00:00Z'), `${otherMarker()}:quote`)
+  await submittedWithAttempts(MAX_NOTIFY_ATTEMPTS) // `new`, not failed: never listed
+
+  expect(await listUnreportedFailures(db, mine)).toEqual([first, second])
+  expect(await listUnreportedFailures(db, mine, 1)).toEqual([first])
+  expect(await listUnreportedFailures(db, live)).not.toContain(first)
+
+  const t = new Date('2999-06-01T00:00:00Z')
+  await markFailuresReported(db, [first, reported], t)
+  expect(new Date((await getQuote(db, first))!.failureReportedAt!).toISOString()).toBe(t.toISOString())
+  expect(new Date((await getQuote(db, reported))!.failureReportedAt!).toISOString()).toBe(earlier.toISOString())
+  for (const id of [second, otherRun]) expect((await getQuote(db, id))!.failureReportedAt).toBeNull()
+  expect(await listUnreportedFailures(db, mine)).toEqual([second])
+  await markFailuresReported(db, [], t)
+})
+
 test('a test scope refuses anything but a test run marker, before it queries', async () => {
   const t = new Date('2000-01-01T00:00:00Z')
   for (const bad of ['', '%', '_', 'test-%', `${marker}%`, `${marker}_`, `${marker}:quote`, 'test-1-0123abc', 'test-x-0123abcd', 'test-1-0123ABCD']) {
@@ -406,6 +436,7 @@ test('a test scope refuses anything but a test run marker, before it queries', a
       () => failExhausted(db, t, scope),
       () => listQuotesToDelete(db, t, scope),
       () => deleteOldRateLimits(db, t, scope),
+      () => listUnreportedFailures(db, scope),
     ])
       await expect(run()).rejects.toThrow('row scope: not a test marker')
   }

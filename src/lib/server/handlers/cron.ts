@@ -3,12 +3,25 @@ import { timingSafeEqual } from 'node:crypto'
 import type { Deps } from '../deps'
 import { notifyQuote } from '../notify'
 import { deleteQuoteFolder } from '../photo-storage'
-import { deleteOldRateLimits, deleteQuotes, failExhausted, listDueForNotify, listQuotesToDelete } from '../quotes-repo'
+import {
+  deleteOldRateLimits,
+  deleteQuotes,
+  failExhausted,
+  listDueForNotify,
+  listQuotesToDelete,
+  listUnreportedFailures,
+  markFailuresReported,
+} from '../quotes-repo'
 
 /** A request is retried once it has been `new` this long; the submit's own send gets the first try. */
 const RETRY_AFTER_MS = 2 * 60_000
-/** Rows one notify run takes, so a run fits in the route's maxDuration. */
+/** Rows one notify run lists at most. RUN_BUDGET_MS, not this, keeps the run inside maxDuration. */
 const NOTIFY_BATCH = 20
+/**
+ * The notify loop starts no row after this much of the run. A row takes at most two 10 s sends
+ * (plus a few database calls), and a report at most 10 s, so a run ends well inside 60 s.
+ */
+const RUN_BUDGET_MS = 20_000
 const HEARTBEAT_TIMEOUT_MS = 10_000
 
 /** True only for `authorization: Bearer <secret>` (as Vercel Cron sends it) with a non-empty secret. */
@@ -20,31 +33,74 @@ export function isAuthorizedCron(req: Request, secret: string): boolean {
 }
 
 /**
- * Fails requests that used every attempt, then takes one send attempt on each of up to 20
- * requests `new` for over 2 minutes, in the deps' scope. `failed` lists the requests that became
- * `failed` in this run only. A request whose attempt rejects is logged by id and skipped.
+ * One notify run, in the deps' scope:
+ * 1. fails requests that used every attempt;
+ * 2. reports every failed request not yet reported (including any a killed run left);
+ * 3. takes one send attempt on each of up to 20 requests `new` for over 2 minutes, starting
+ *    none after 20 s of the run (a request whose attempt rejects is logged by id and skipped);
+ * 4. reports again, for what failed in step 3.
+ * It sends the monitor's success GET only when both reports found nothing and worked, so a run
+ * that failed to report, or did not finish, leaves a gap the monitor alerts on. `failed` lists
+ * the ids reported in this run.
  */
 export async function runNotifyRetries(deps: Deps): Promise<{ attempted: number; failed: string[] }> {
-  const now = deps.now()
-  const failed = await failExhausted(deps.db, now, deps.scope)
-  const due = await listDueForNotify(deps.db, new Date(now.getTime() - RETRY_AFTER_MS), now, deps.scope, NOTIFY_BATCH)
+  const start = deps.now()
+  await failExhausted(deps.db, start, deps.scope)
+  const before = await reportFailures(deps, start)
+  const due = await listDueForNotify(deps.db, new Date(start.getTime() - RETRY_AFTER_MS), start, deps.scope, NOTIFY_BATCH)
+  let attempted = 0
   for (const id of due) {
+    if (deps.now().getTime() - start.getTime() >= RUN_BUDGET_MS) break
+    attempted++
     try {
-      if ((await notifyQuote(id, deps)) === 'failed') failed.push(id)
+      await notifyQuote(id, deps)
     } catch (e) {
       console.error('notifyQuote failed', id, e instanceof Error ? e.name : typeof e)
     }
   }
-  return { attempted: due.length, failed }
+  const after = await reportFailures(deps, deps.now())
+  const failed = [...before.reported, ...after.reported]
+  if (before.ok && after.ok && failed.length === 0 && deps.heartbeatUrl)
+    await sendHeartbeat(deps.heartbeatUrl, {}, deps.fetchFn)
+  return { attempted, failed }
 }
 
 /**
- * Tells the heartbeat monitor the run happened: a GET when nothing failed, otherwise a POST to
- * `<url>/fail` naming the failed request ids (never customer data). Does nothing without a URL.
- * Gives up after 10 seconds; a failed ping is logged, never thrown, and the URL is never logged.
+ * Posts the failed requests not yet reported (up to 50) to `<heartbeat url>/fail`, naming their
+ * ids only, and records them as reported once the monitor answers 2xx. `ok` is false when there
+ * was something to report and it was not reported and recorded: no URL, the monitor did not
+ * accept it, or a database error. Errors are logged by name or status, never thrown.
  */
-export async function pingHeartbeat(url: string | null, failed: string[], fetchFn: typeof fetch): Promise<void> {
-  if (!url) return
+export async function reportFailures(deps: Deps, now: Date): Promise<{ reported: string[]; ok: boolean }> {
+  let reported: string[] = []
+  try {
+    const ids = await listUnreportedFailures(deps.db, deps.scope)
+    if (ids.length === 0) return { reported, ok: true }
+    if (!deps.heartbeatUrl) return { reported, ok: false }
+    const accepted = await sendHeartbeat(
+      `${deps.heartbeatUrl}/fail`,
+      {
+        method: 'POST',
+        headers: { 'content-type': 'text/plain; charset=utf-8' },
+        body: `Quote requests that could not be emailed: ${ids.join(', ')}. Open Supabase, Table editor, quote_requests, status failed.`,
+      },
+      deps.fetchFn,
+    )
+    if (!accepted) return { reported, ok: false }
+    reported = ids
+    await markFailuresReported(deps.db, ids, now)
+    return { reported, ok: true }
+  } catch (e) {
+    console.error('failure report failed', e instanceof Error ? e.name : typeof e)
+    return { reported, ok: false }
+  }
+}
+
+/**
+ * One request to the heartbeat monitor; true when it answered 2xx. Gives up (and aborts) after
+ * 10 seconds. A failure is logged by error name or status, never thrown; the URL is never logged.
+ */
+async function sendHeartbeat(url: string, init: RequestInit, fetchFn: typeof fetch): Promise<boolean> {
   const abort = new AbortController()
   let timer: ReturnType<typeof setTimeout> | undefined
   const timeout = new Promise<never>((_, reject) => {
@@ -54,19 +110,12 @@ export async function pingHeartbeat(url: string | null, failed: string[], fetchF
     }, HEARTBEAT_TIMEOUT_MS)
   })
   try {
-    const ping =
-      failed.length === 0
-        ? fetchFn(url, { signal: abort.signal })
-        : fetchFn(`${url}/fail`, {
-            method: 'POST',
-            headers: { 'content-type': 'text/plain; charset=utf-8' },
-            body: `Quote requests that could not be emailed: ${failed.join(', ')}. Open Supabase, Table editor, quote_requests, status failed.`,
-            signal: abort.signal,
-          })
-    const res = await Promise.race([ping, timeout])
+    const res = await Promise.race([fetchFn(url, { ...init, signal: abort.signal }), timeout])
     if (!res.ok) console.error('heartbeat ping failed', res.status)
+    return res.ok
   } catch (e) {
     console.error('heartbeat ping failed', e instanceof Error ? e.name : typeof e)
+    return false
   } finally {
     clearTimeout(timer)
   }

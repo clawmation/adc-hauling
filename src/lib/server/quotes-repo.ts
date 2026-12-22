@@ -39,6 +39,8 @@ export type QuoteRow = {
   customerNotifiedAt: string | null
   /** When the latest send attempt was claimed. */
   lastAttemptAt: string | null
+  /** When the heartbeat monitor accepted a failure report naming this `failed` request. */
+  failureReportedAt: string | null
 }
 
 export type PhotoRecord = {
@@ -311,6 +313,33 @@ export async function listDueForNotify(
     .limit(limit)
     .throwOnError()
   return data.map((r) => r.id)
+}
+
+/**
+ * Ids of at most `limit` `failed` requests not yet reported to the heartbeat monitor, oldest
+ * first. The live scope skips test rows.
+ */
+export async function listUnreportedFailures(db: SupabaseClient, scope: RowScope, limit = 50): Promise<string[]> {
+  const { data } = await inScope(
+    db.from('quote_requests').select('id').eq('status', 'failed').is('failure_reported_at', null),
+    scope,
+    true,
+  )
+    .order('submitted_at')
+    .limit(limit)
+    .throwOnError()
+  return data.map((r) => r.id)
+}
+
+/** Records that the monitor accepted a report naming these requests, on those not already recorded. */
+export async function markFailuresReported(db: SupabaseClient, ids: string[], now: Date): Promise<void> {
+  if (ids.length === 0) return
+  await db
+    .from('quote_requests')
+    .update({ failure_reported_at: now.toISOString() })
+    .in('id', ids)
+    .is('failure_reported_at', null)
+    .throwOnError()
 }
 
 /**

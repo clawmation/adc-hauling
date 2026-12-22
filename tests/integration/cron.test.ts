@@ -1,8 +1,10 @@
-import { pingHeartbeat, runCleanup, runNotifyRetries } from '@/lib/server/handlers/cron'
+import type { EmailSender } from '@/lib/server/email/types'
+import { runCleanup, runNotifyRetries } from '@/lib/server/handlers/cron'
 import { notifyQuote } from '@/lib/server/notify'
 import { BUCKET, listUploaded, photoPath, thumbPath } from '@/lib/server/photo-storage'
 import {
   MAX_NOTIFY_ATTEMPTS,
+  failExhausted,
   getQuote,
   hitRateLimit,
   markNotified,
@@ -17,7 +19,8 @@ import { JPEG, quarantine } from '../helpers/quote-flow'
 // Every row here comes from newQuote: it carries this run's marker, the cron runs below use
 // testDeps (scope: this run's marker), and the rows are deleted, with their photo folders,
 // after each test. Rows a test needs due are backdated and then sent with the memory sender
-// in the same test; rows that end `failed` are moved to 2999 right after the check.
+// in the same test; rows that end `failed` are moved to 2999 right after the check. Every
+// heartbeat is a fetch spy: nothing reaches a real monitor.
 
 const MINUTE = 60_000
 const HOUR = 60 * MINUTE
@@ -54,12 +57,29 @@ async function upload(id: string): Promise<void> {
   for (const { error } of results) expect(error).toBeNull()
 }
 
-const heartbeat = () => vi.fn<typeof fetch>(async () => new Response('OK'))
+const failBody = (ids: string) =>
+  `Quote requests that could not be emailed: ${ids}. Open Supabase, Table editor, quote_requests, status failed.`
+
+/** A heartbeat monitor that answers `status`. */
+const monitor = (status = 200) => vi.fn<typeof fetch>(async () => new Response('OK', { status }))
+/** Each heartbeat request as `<method> <url>`. */
+const pings = (fetchFn: ReturnType<typeof monitor>) =>
+  fetchFn.mock.calls.map(([url, init]) => `${init?.method ?? 'GET'} ${String(url)}`)
+
+/** A `failed` row of this run, not yet reported, submitted in 2999 so no cron ever sends it. */
+async function failedRow(): Promise<string> {
+  const id = await submitted(later, MAX_NOTIFY_ATTEMPTS)
+  await db.from('quote_requests').update({ status: 'failed' }).eq('id', id).throwOnError()
+  return id
+}
+
+const reportedAt = async (id: string) => (await getQuote(db, id))!.failureReportedAt
 
 test('retries only rows new for more than 2 minutes', async () => {
   const now = new Date()
   const email = createMemorySender()
-  const deps = testDeps({ email, now: () => now })
+  const fetchFn = monitor()
+  const deps = testDeps({ email, heartbeatUrl: HB, fetchFn, now: () => now })
   const due = await submitted(new Date(now.getTime() - 3 * MINUTE))
   const recent = await submitted(new Date(now.getTime() - MINUTE))
 
@@ -67,6 +87,7 @@ test('retries only rows new for more than 2 minutes', async () => {
   expect(await getQuote(db, due)).toMatchObject({ status: 'notified', notifyAttempts: 1 })
   expect(await getQuote(db, recent)).toMatchObject({ status: 'new', notifyAttempts: 0 })
   expect(email.sent.map((e) => e.idempotencyKey)).toEqual([`quote-owner/${due}/1`, `quote-customer/${due}/1`])
+  expect(pings(fetchFn)).toEqual([`GET ${HB}`])
 
   // sent now, as the next run would, so no row stays `new`
   expect(await notifyQuote(recent, deps)).toBe('notified')
@@ -84,62 +105,88 @@ test('a cron run in a test scope never touches another run’s rows', async () =
 
 test('a row failing for the fifth time is reported to the heartbeat /fail', async () => {
   const now = new Date()
-  const deps = testDeps({ email: createMemorySender({ failWith: 'Resend is down' }), now: () => now })
+  const fetchFn = monitor()
+  const deps = testDeps({ email: createMemorySender({ failWith: 'Resend is down' }), heartbeatUrl: HB, fetchFn, now: () => now })
   const id = await submitted(new Date(now.getTime() - 3 * MINUTE), MAX_NOTIFY_ATTEMPTS - 1)
 
   const result = await runNotifyRetries(deps)
   expect(await getQuote(db, id)).toMatchObject({ status: 'failed', notifyAttempts: 5, lastError: 'owner_email: Resend is down' })
   await quarantine(id)
   expect(result).toEqual({ attempted: 1, failed: [id] })
-
-  const fetchFn = heartbeat()
-  await pingHeartbeat(HB, result.failed, fetchFn)
-  expect(fetchFn).toHaveBeenCalledTimes(1)
-  expect(fetchFn).toHaveBeenCalledWith(
-    `${HB}/fail`,
-    expect.objectContaining({
-      method: 'POST',
-      body: `Quote requests that could not be emailed: ${id}. Open Supabase, Table editor, quote_requests, status failed.`,
-    }),
-  )
+  expect(pings(fetchFn)).toEqual([`POST ${HB}/fail`])
+  expect(fetchFn.mock.calls[0][1]?.body).toBe(failBody(id))
+  expect(new Date((await reportedAt(id))!).toISOString()).toBe(now.toISOString())
 })
 
-test('the failure report lists only rows that failed during this run', async () => {
+test('a failure report the monitor did not accept is sent again by the next run', async () => {
+  const deps = (fetchFn: ReturnType<typeof monitor>) => testDeps({ heartbeatUrl: HB, fetchFn })
+  const id = await failedRow()
+  const logged = vi.spyOn(console, 'error').mockImplementation(() => {})
+  try {
+    const down = monitor(500)
+    expect(await runNotifyRetries(deps(down))).toEqual({ attempted: 0, failed: [] })
+    expect(pings(down)).toEqual([`POST ${HB}/fail`, `POST ${HB}/fail`])
+    expect(await reportedAt(id)).toBeNull()
+  } finally {
+    logged.mockRestore()
+  }
+
+  const up = monitor()
+  expect(await runNotifyRetries(deps(up))).toEqual({ attempted: 0, failed: [id] })
+  expect(pings(up)).toEqual([`POST ${HB}/fail`])
+  expect(up.mock.calls[0][1]?.body).toBe(failBody(id))
+  expect(await reportedAt(id)).not.toBeNull()
+
+  const quiet = monitor()
+  expect(await runNotifyRetries(deps(quiet))).toEqual({ attempted: 0, failed: [] })
+  expect(pings(quiet)).toEqual([`GET ${HB}`])
+})
+
+test('a failure a killed run never reported is reported by the next run before it sends anything', async () => {
   const now = new Date()
-  const deps = testDeps({ now: () => now })
-  // Its last attempt was claimed 10 minutes ago and never recorded a result (the sender died).
+  // The killed run failed this row (its sender died after the fifth claim) and stopped before
+  // it reported it.
   const died = await submitted(new Date(now.getTime() - 30 * MINUTE), MAX_NOTIFY_ATTEMPTS)
   await db
     .from('quote_requests')
     .update({ last_attempt_at: new Date(now.getTime() - 10 * MINUTE).toISOString() })
     .eq('id', died)
     .throwOnError()
-  // Failed in an earlier run.
-  const earlier = await submitted(later, MAX_NOTIFY_ATTEMPTS)
-  await db.from('quote_requests').update({ status: 'failed' }).eq('id', earlier).throwOnError()
-
-  const first = await runNotifyRetries(deps)
-  expect(await getQuote(db, died)).toMatchObject({ status: 'failed', notifyAttempts: 5 })
+  expect(await failExhausted(db, now, { kind: 'test', marker })).toEqual([died])
   await quarantine(died)
-  expect(first).toEqual({ attempted: 0, failed: [died] })
-  expect(await runNotifyRetries(deps)).toEqual({ attempted: 0, failed: [] })
+  // Failed and reported by an earlier run.
+  const reported = await failedRow()
+  await db
+    .from('quote_requests')
+    .update({ failure_reported_at: new Date(now.getTime() - HOUR).toISOString() })
+    .eq('id', reported)
+    .throwOnError()
+  const due = await submitted(new Date(now.getTime() - 3 * MINUTE))
+
+  const events: string[] = []
+  const memory = createMemorySender()
+  const email: EmailSender = { send: async (e) => (events.push('send'), memory.send(e)) }
+  const fetchFn = vi.fn<typeof fetch>(async (url, init) => {
+    events.push(`${init?.method ?? 'GET'} ${String(url)}`)
+    return new Response('OK')
+  })
+  const result = await runNotifyRetries(testDeps({ email, heartbeatUrl: HB, fetchFn, now: () => now }))
+  expect(await getQuote(db, due)).toMatchObject({ status: 'notified' })
+  expect(result).toEqual({ attempted: 1, failed: [died] })
+  expect(events).toEqual([`POST ${HB}/fail`, 'send', 'send'])
+  expect(fetchFn.mock.calls[0][1]?.body).toBe(failBody(died))
+  expect(await reportedAt(died)).not.toBeNull()
 })
 
 test('heartbeat success ping when nothing failed', async () => {
   const now = new Date()
-  const deps = testDeps({ now: () => now })
+  const fetchFn = monitor()
+  const deps = testDeps({ heartbeatUrl: HB, fetchFn, now: () => now })
   const id = await submitted(new Date(now.getTime() - 3 * MINUTE))
 
-  const result = await runNotifyRetries(deps)
+  expect(await runNotifyRetries(deps)).toEqual({ attempted: 1, failed: [] })
   expect(await getQuote(db, id)).toMatchObject({ status: 'notified' })
-  expect(result).toEqual({ attempted: 1, failed: [] })
-
-  const fetchFn = heartbeat()
-  await pingHeartbeat(HB, result.failed, fetchFn)
-  expect(fetchFn).toHaveBeenCalledTimes(1)
-  const [url, init] = fetchFn.mock.calls[0]
-  expect(url).toBe(HB)
-  expect(init?.method ?? 'GET').toBe('GET')
+  expect(pings(fetchFn)).toEqual([`GET ${HB}`])
 })
 
 test('cleanup deletes stale uploads and year-old requests with their files', async () => {

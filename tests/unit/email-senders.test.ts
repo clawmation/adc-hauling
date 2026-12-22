@@ -79,13 +79,13 @@ test('resend sender reports every 409 as a failed send', async () => {
   }
 })
 
-test('resend sender gives up on a send that has not answered in 20 seconds', async () => {
+test('resend sender gives up on a send that has not answered in 10 seconds', async () => {
   vi.useFakeTimers()
   try {
     const hangs = fakeClient(() => new Promise(() => {}))
     const settled = vi.fn()
     const send = createResendSender(FAKE_KEY, hangs).send(email).then(settled)
-    await vi.advanceTimersByTimeAsync(19_999)
+    await vi.advanceTimersByTimeAsync(9_999)
     expect(settled).not.toHaveBeenCalled()
     await vi.advanceTimersByTimeAsync(1)
     await send
