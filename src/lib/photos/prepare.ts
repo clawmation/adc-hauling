@@ -1,6 +1,10 @@
 import 'client-only'
 import { JPEG_QUALITY, MAX_EDGE, THUMB_EDGE, fallbackFor, fitWithin } from './plan'
+import { withTimeout } from './queue'
 import type { PhotoExt } from './types'
+
+/** A decode that takes longer than this is treated as one the browser can't do. */
+export const PREPARE_TIMEOUT_MS = 60_000
 
 export type PreparedPhoto =
   | { kind: 'resized'; full: Blob; thumb: Blob; width: number; height: number }
@@ -30,18 +34,31 @@ function drawJpeg(bitmap: ImageBitmap, size: { width: number; height: number }):
   })
 }
 
-/** Resizes to 2000 px with a 400 px thumbnail, or falls back to the original when the browser can't decode it. */
-export async function preparePhoto(file: File): Promise<PreparedPhoto> {
+type Resized = Extract<PreparedPhoto, { kind: 'resized' }>
+
+async function resize(file: File): Promise<Resized> {
+  const bitmap = await createImageBitmap(file, { imageOrientation: 'from-image' })
   try {
-    const bitmap = await createImageBitmap(file, { imageOrientation: 'from-image' })
-    try {
-      const size = fitWithin(bitmap.width, bitmap.height, MAX_EDGE)
-      const full = await drawJpeg(bitmap, size)
-      const thumb = await drawJpeg(bitmap, fitWithin(bitmap.width, bitmap.height, THUMB_EDGE))
-      return { kind: 'resized', full, thumb, ...size }
-    } finally {
-      bitmap.close()
-    }
+    const size = fitWithin(bitmap.width, bitmap.height, MAX_EDGE)
+    const full = await drawJpeg(bitmap, size)
+    const thumb = await drawJpeg(bitmap, fitWithin(bitmap.width, bitmap.height, THUMB_EDGE))
+    return { kind: 'resized', full, thumb, ...size }
+  } finally {
+    bitmap.close()
+  }
+}
+
+/**
+ * Resizes to 2000 px with a 400 px thumbnail, or falls back to the original when the browser
+ * can't decode it, or takes over a minute trying.
+ */
+export async function preparePhoto(
+  file: File,
+  decode: (f: File) => Promise<Resized> = resize,
+  timeoutMs = PREPARE_TIMEOUT_MS,
+): Promise<PreparedPhoto> {
+  try {
+    return await withTimeout(decode(file), timeoutMs)
   } catch {
     const fb = fallbackFor(file)
     return fb.kind === 'original'

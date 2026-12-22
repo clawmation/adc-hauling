@@ -1,11 +1,10 @@
 import 'client-only'
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
+import { storageTimeoutMs } from '@/lib/photos/plan'
 
-/** A stalled upload ends in an error the user can retry. */
-export const STORAGE_TIMEOUT_MS = 120_000
-
+/** A stalled upload ends in an error the user can retry; a big one gets longer. */
 function fetchWithTimeout(input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
-  const timeout = AbortSignal.timeout(STORAGE_TIMEOUT_MS)
+  const timeout = AbortSignal.timeout(storageTimeoutMs(init?.body))
   const signal = !init?.signal ? timeout : typeof AbortSignal.any === 'function' ? AbortSignal.any([init.signal, timeout]) : init.signal
   return fetch(input, { ...init, signal })
 }

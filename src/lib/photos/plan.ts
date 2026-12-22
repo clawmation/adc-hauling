@@ -62,12 +62,31 @@ export function contentTypeFor(ext: PhotoExt): string {
 
 export type SessionError = 'turnstile' | 'rate_limited' | 'expired'
 
-/** The session problem an API status means, or null for any other status. */
-export function sessionErrorFor(status: number): SessionError | null {
+/**
+ * The session problem an API status (and the body's `error`) means, or null for anything else.
+ * `too_many_photos` means the request has used all its photo numbers: like an expired one, it
+ * can take no more, and the form starts over.
+ */
+export function sessionErrorFor(status: number, error?: unknown): SessionError | null {
   if (status === 403) return 'turnstile'
   if (status === 429) return 'rate_limited'
   if (status === 401 || status === 410) return 'expired'
+  if (status === 400 && error === 'too_many_photos') return 'expired'
   return null
+}
+
+const MIN_STORAGE_TIMEOUT_MS = 120_000
+const SLOWEST_UPLOAD_BYTES_PER_S = 32 * 1024
+
+/**
+ * How long a storage request may take: 120 s, or longer for a big body at 32 KB/s, so a 15 MB
+ * original on a slow phone connection isn't cut off. Only Blob bodies count (alone or in FormData).
+ */
+export function storageTimeoutMs(body: unknown): number {
+  let bytes = 0
+  if (body instanceof Blob) bytes = body.size
+  else if (body instanceof FormData) for (const [, v] of body) if (v instanceof Blob) bytes += v.size
+  return Math.max(MIN_STORAGE_TIMEOUT_MS, Math.ceil((bytes / SLOWEST_UPLOAD_BYTES_PER_S) * 1000))
 }
 
 /**

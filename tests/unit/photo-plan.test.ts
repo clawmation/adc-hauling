@@ -5,6 +5,7 @@ import {
   fallbackFor,
   fitWithin,
   sessionErrorFor,
+  storageTimeoutMs,
   withType,
 } from '@/lib/photos/plan'
 import { createLimiter, singleFlight, withTimeout } from '@/lib/photos/queue'
@@ -46,6 +47,34 @@ test('sessionErrorFor maps statuses', () => {
   expect(sessionErrorFor(410)).toBe('expired')
   expect(sessionErrorFor(400)).toBeNull()
   expect(sessionErrorFor(500)).toBeNull()
+})
+
+test('too_many_photos from more means the request is used up, like expired', () => {
+  expect(sessionErrorFor(400, 'too_many_photos')).toBe('expired')
+  expect(sessionErrorFor(400, 'invalid')).toBeNull()
+  expect(sessionErrorFor(400, undefined)).toBeNull()
+})
+
+describe('storageTimeoutMs', () => {
+  const MB = 1024 * 1024
+  const blob = (bytes: number) => new Blob([new Uint8Array(bytes)])
+  test('is at least 120 s', () => {
+    expect(storageTimeoutMs(undefined)).toBe(120_000)
+    expect(storageTimeoutMs(null)).toBe(120_000)
+    expect(storageTimeoutMs('{"a":1}')).toBe(120_000)
+    expect(storageTimeoutMs(blob(1 * MB))).toBe(120_000)
+  })
+  test('allows 32 KB/s for a large blob', () => {
+    // 15 MB at 32 KB/s is 480 s
+    expect(storageTimeoutMs(blob(15 * MB))).toBe(480_000)
+  })
+  test('sums every blob in a FormData body', () => {
+    const fd = new FormData()
+    fd.append('cacheControl', '3600')
+    fd.append('', blob(8 * MB))
+    fd.append('other', blob(8 * MB))
+    expect(storageTimeoutMs(fd)).toBe(512_000)
+  })
 })
 
 test('limiter never runs more than 3 at once and finishes every task', async () => {
