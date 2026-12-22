@@ -1,0 +1,96 @@
+import {
+  MAX_EDGE,
+  contentTypeFor,
+  extOf,
+  fallbackFor,
+  fitWithin,
+  sessionErrorFor,
+} from '@/lib/photos/plan'
+import { createLimiter, singleFlight } from '@/lib/photos/queue'
+
+test('fitWithin never upscales and keeps ratio', () => {
+  expect(fitWithin(4032, 3024, 2000)).toEqual({ width: 2000, height: 1500 })
+  expect(fitWithin(3024, 4032, 400)).toEqual({ width: 300, height: 400 })
+  expect(fitWithin(800, 600, 2000)).toEqual({ width: 800, height: 600 })
+  expect(MAX_EDGE).toBe(2000)
+})
+
+test('extOf', () => {
+  expect(extOf({ name: 'IMG_1.HEIC', type: '' })).toBe('heic')
+  expect(extOf({ name: 'a.jpeg', type: 'image/jpeg' })).toBe('jpg')
+  expect(extOf({ name: 'photo', type: 'image/png' })).toBe('png')
+  expect(extOf({ name: 'notes.pdf', type: 'application/pdf' })).toBeNull()
+})
+
+test('fallbackFor', () => {
+  expect(fallbackFor({ size: 3e6, name: 'a.heic', type: 'image/heic' })).toEqual({ kind: 'original', ext: 'heic' })
+  expect(fallbackFor({ size: 16 * 1024 * 1024, name: 'a.heic', type: 'image/heic' })).toEqual({ kind: 'reject', reason: 'tooBig' })
+  expect(fallbackFor({ size: 10, name: 'a.txt', type: 'text/plain' })).toEqual({ kind: 'reject', reason: 'notImage' })
+  expect(fallbackFor({ size: 16 * 1024 * 1024, name: 'a.txt', type: 'text/plain' })).toEqual({ kind: 'reject', reason: 'notImage' })
+})
+
+test('contentTypeFor comes from the ext', () => {
+  expect(contentTypeFor('jpg')).toBe('image/jpeg')
+  expect(contentTypeFor('png')).toBe('image/png')
+  expect(contentTypeFor('webp')).toBe('image/webp')
+  expect(contentTypeFor('heic')).toBe('image/heic')
+  expect(contentTypeFor('heif')).toBe('image/heif')
+  expect(contentTypeFor('gif')).toBe('image/gif')
+})
+
+test('sessionErrorFor maps statuses', () => {
+  expect(sessionErrorFor(403)).toBe('turnstile')
+  expect(sessionErrorFor(429)).toBe('rate_limited')
+  expect(sessionErrorFor(401)).toBe('expired')
+  expect(sessionErrorFor(410)).toBe('expired')
+  expect(sessionErrorFor(400)).toBeNull()
+  expect(sessionErrorFor(500)).toBeNull()
+})
+
+test('limiter never runs more than 3 at once and finishes every task', async () => {
+  const limit = createLimiter(3)
+  let running = 0
+  let peak = 0
+  const done: number[] = []
+  await Promise.all(
+    Array.from({ length: 10 }, (_, i) =>
+      limit(async () => {
+        running++
+        peak = Math.max(peak, running)
+        await new Promise((r) => setTimeout(r, 5))
+        running--
+        done.push(i)
+      }),
+    ),
+  )
+  expect(peak).toBe(3)
+  expect(done).toHaveLength(10)
+})
+
+test('limiter frees the slot when a task rejects', async () => {
+  const limit = createLimiter(1)
+  const bad = limit(async () => {
+    throw new Error('boom')
+  })
+  const good = limit(async () => 'ok')
+  await expect(bad).rejects.toThrow('boom')
+  await expect(good).resolves.toBe('ok')
+})
+
+test('singleFlight shares one promise and resets after a rejection', async () => {
+  let calls = 0
+  let fail = true
+  const get = singleFlight(async () => {
+    calls++
+    await new Promise((r) => setTimeout(r, 5))
+    if (fail) throw new Error('no')
+    return calls
+  })
+  const [a, b] = await Promise.allSettled([get(), get()])
+  expect(calls).toBe(1)
+  expect(a.status).toBe('rejected')
+  expect(b.status).toBe('rejected')
+  fail = false
+  await expect(get()).resolves.toBe(2)
+  expect(calls).toBe(2)
+})
