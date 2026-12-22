@@ -31,6 +31,7 @@ test('getDeps reads its settings from the environment', () => {
     ownerEmail: 'owner@example.com',
     emailFrom: 'ADC Hauling <quotes@example.com>',
     heartbeatUrl: 'https://hb.example.com/ping',
+    scope: { kind: 'live' },
   })
   expect(deps.now()).toBeInstanceOf(Date)
 })

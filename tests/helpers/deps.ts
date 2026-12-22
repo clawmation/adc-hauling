@@ -28,6 +28,8 @@ export function testDeps(over: Partial<Deps> = {}): Deps {
     emailFrom: 'ADC Hauling <quotes@example.com>',
     heartbeatUrl: null,
     fetchFn: () => Promise.reject(new Error('testDeps: no network in tests')),
+    // The crons' bulk queries see only this run's rows, never a real request.
+    scope: { kind: 'test', marker },
     ...over,
   }
   saltsUsed.add(deps.ipSalt)

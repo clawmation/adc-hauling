@@ -79,6 +79,25 @@ test('resend sender reports every 409 as a failed send', async () => {
   }
 })
 
+test('resend sender gives up on a send that has not answered in 20 seconds', async () => {
+  vi.useFakeTimers()
+  try {
+    const hangs = fakeClient(() => new Promise(() => {}))
+    const settled = vi.fn()
+    const send = createResendSender(FAKE_KEY, hangs).send(email).then(settled)
+    await vi.advanceTimersByTimeAsync(19_999)
+    expect(settled).not.toHaveBeenCalled()
+    await vi.advanceTimersByTimeAsync(1)
+    await send
+    expect(settled).toHaveBeenCalledWith({ ok: false, error: 'timeout' })
+    // a send that answers in time leaves no timer behind
+    expect(await createResendSender(FAKE_KEY, fakeClient(async () => sent)).send(email)).toEqual({ ok: true })
+    expect(vi.getTimerCount()).toBe(0)
+  } finally {
+    vi.useRealTimers()
+  }
+})
+
 test('the real Resend client sends the idempotency key as a header and inline attachments by content id', async () => {
   vi.stubEnv('RESEND_BASE_URL', 'http://127.0.0.1:9')
   const requests: { url: string; init: RequestInit }[] = []

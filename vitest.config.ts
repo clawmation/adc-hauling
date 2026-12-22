@@ -23,6 +23,9 @@ export default defineConfig({
           globalSetup: ['tests/helpers/integration-global-setup.ts'],
           setupFiles: ['tests/helpers/integration-setup.ts'],
           fileParallelism: false,
+          // Every step is a round trip to the hosted project, and a test that times out keeps
+          // running after its cleanup, so its late writes (an upload, say) would be left behind.
+          testTimeout: 30_000,
         },
       },
     ],

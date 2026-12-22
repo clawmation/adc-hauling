@@ -1,3 +1,4 @@
+import { randomBytes } from 'node:crypto'
 import {
   BUCKET,
   createUploadTargets,
@@ -27,9 +28,11 @@ import {
   reservePhotoSlots,
   submitQuote,
   type PhotoRecord,
+  type RowScope,
   type SubmitColumns,
 } from '@/lib/server/quotes-repo'
 import { anon, db, marker, newQuote } from '../helpers/db'
+import { quarantine } from '../helpers/quote-flow'
 
 const MINUTE = 60_000
 const HOUR = 60 * MINUTE
@@ -49,6 +52,14 @@ const columns: SubmitColumns = {
   preferredDate: '2026-12-25',
   description: 'Old couch',
 }
+
+/** This run's rows only. */
+const mine: RowScope = { kind: 'test', marker }
+/** What the production crons pass. */
+const live: RowScope = { kind: 'live' }
+
+/** Another test run's marker. Fresh, so the stale-row sweep leaves its rows alone while this run uses them. */
+const otherMarker = () => `test-${Date.now()}-${randomBytes(4).toString('hex')}`
 
 const photo = (id: string, n: number): PhotoRecord => ({
   n,
@@ -71,12 +82,13 @@ const backdate = (id: string, createdAt: Date) =>
 /**
  * Test setup only: a `new` row of this run that has used `attempts` send attempts, the latest
  * claimed at `lastAttemptAt` (none by default). Submitted in 2999 unless told otherwise.
+ * `ipHash` gives it another test run's marker instead of this run's.
  */
 async function submittedWithAttempts(
   attempts: number,
-  o: { submittedAt?: Date; lastAttemptAt?: Date } = {},
+  o: { submittedAt?: Date; lastAttemptAt?: Date; ipHash?: string } = {},
 ): Promise<string> {
-  const id = await newQuote()
+  const id = await newQuote(o.ipHash ? { ipHash: o.ipHash } : {})
   await submitQuote(db, id, columns, [], o.submittedAt ?? later)
   await db
     .from('quote_requests')
@@ -260,66 +272,92 @@ test('claimForNotify never takes a sixth attempt', async () => {
   expect(await claimForNotify(db, lastTry, plus(now, HOUR))).toBeNull()
 })
 
-test('failExhausted fails submitted new rows that used every attempt outside the lease, and only those', async () => {
-  // The production cron passes the real time, so these rows (submitted in 2999) are invisible
-  // to it. This test passes a time in 2999 instead.
+test('failExhausted fails submitted new rows of its scope that used every attempt outside the lease, and only those', async () => {
+  // These rows are submitted in 2999, so the production cron never sees them; the test passes a time in 2999.
   const now = new Date('2999-06-01T00:00:00Z')
   const exhausted = await submittedWithAttempts(MAX_NOTIFY_ATTEMPTS)
   const leaseOver = await submittedWithAttempts(MAX_NOTIFY_ATTEMPTS, { lastAttemptAt: plus(now, -NOTIFY_LEASE_MS - MINUTE) })
   const sending = await submittedWithAttempts(MAX_NOTIFY_ATTEMPTS, { lastAttemptAt: plus(now, -MINUTE) })
   const future = await submittedWithAttempts(MAX_NOTIFY_ATTEMPTS, { submittedAt: new Date('2999-12-01T00:00:00Z') })
   const lastTry = await submittedWithAttempts(MAX_NOTIFY_ATTEMPTS - 1)
+  const otherRun = await submittedWithAttempts(MAX_NOTIFY_ATTEMPTS, { ipHash: `${otherMarker()}:quote` })
   const open = await newQuote()
   await db.from('quote_requests').update({ notify_attempts: MAX_NOTIFY_ATTEMPTS }).eq('id', open).throwOnError()
 
-  // failExhausted acts on every such row. Stop here if a row not made by tests is in that
-  // state, so a test never takes over the cron's failure report for a real request.
-  const { count } = await db
-    .from('quote_requests')
-    .select('id', { count: 'exact', head: true })
-    .eq('status', 'new')
-    .gte('notify_attempts', MAX_NOTIFY_ATTEMPTS)
-    .or('ip_hash.is.null,ip_hash.not.like.test-*')
-    .throwOnError()
-  expect(count).toBe(0)
-
-  const ids = await failExhausted(db, now)
-  expect(ids).toEqual(expect.arrayContaining([exhausted, leaseOver]))
-  for (const id of [sending, future, lastTry, open]) expect(ids).not.toContain(id)
+  // The test scope reaches only this run's rows, so the result is exact.
+  expect((await failExhausted(db, now, mine)).sort()).toEqual([exhausted, leaseOver].sort())
   for (const id of [exhausted, leaseOver]) expect(await getQuote(db, id)).toMatchObject({ status: 'failed', notifyAttempts: 5 })
-  for (const id of [sending, future]) expect(await getQuote(db, id)).toMatchObject({ status: 'new', notifyAttempts: 5 })
+  for (const id of [sending, future, otherRun]) expect(await getQuote(db, id)).toMatchObject({ status: 'new', notifyAttempts: 5 })
   expect(await getQuote(db, lastTry)).toMatchObject({ status: 'new', notifyAttempts: 4 })
   expect(await getQuote(db, open)).toMatchObject({ status: 'uploading', notifyAttempts: 5 })
-  expect(await failExhausted(db, now)).not.toContain(exhausted)
+  expect(await failExhausted(db, now, mine)).toEqual([])
 })
 
-test('listDueForNotify returns new rows submitted before the cutoff', async () => {
-  // Backdated so the cutoff below can only reach rows made by tests.
+test('failExhausted in the live scope never fails a test row', async () => {
+  // Year 2000: the live scope can only reach rows submitted by then, and no real request was.
+  const now = new Date('2000-06-01T00:00:00Z')
+  const testRow = await submittedWithAttempts(MAX_NOTIFY_ATTEMPTS, { submittedAt: new Date('2000-01-01T00:00:00Z') })
+  try {
+    expect(await failExhausted(db, now, live)).toEqual([])
+    expect(await getQuote(db, testRow)).toMatchObject({ status: 'new', notifyAttempts: 5 })
+  } finally {
+    await quarantine(testRow)
+  }
+})
+
+test('listDueForNotify returns new rows of its scope submitted before the cutoff and by now, oldest first, up to the limit', async () => {
+  // Backdated to 2000; the test scope reaches only this run's rows, and the live scope skips test rows.
   const t0 = new Date('2000-01-01T00:00:00Z')
-  const due = await newQuote()
-  await submitQuote(db, due, columns, [], t0)
-  const recent = await newQuote()
-  await submitQuote(db, recent, columns, [], new Date(t0.getTime() + 5 * MINUTE))
+  const now = plus(t0, 10 * MINUTE)
+  const dueLater = await submittedWithAttempts(0, { submittedAt: plus(t0, MINUTE) })
+  const due = await submittedWithAttempts(0, { submittedAt: t0 })
+  const recent = await submittedWithAttempts(0, { submittedAt: plus(t0, 5 * MINUTE) })
+  const otherRun = await submittedWithAttempts(0, { submittedAt: t0, ipHash: `${otherMarker()}:quote` })
+  // never listed: notified, still uploading, submitted in 2999
   const done = await newQuote()
   await submitQuote(db, done, columns, [], t0)
   await markNotified(db, done, t0)
-  const open = await newQuote()
-  const future = await newQuote()
-  await submitQuote(db, future, columns, [], later)
-
-  const ids = await listDueForNotify(db, new Date(t0.getTime() + 2 * MINUTE))
-  expect(ids).toContain(due)
-  for (const id of [recent, done, open, future]) expect(ids).not.toContain(id)
+  await newQuote()
+  await submittedWithAttempts(0)
+  try {
+    expect(await listDueForNotify(db, plus(t0, 2 * MINUTE), now, mine, 10)).toEqual([due, dueLater])
+    expect(await listDueForNotify(db, plus(t0, 2 * MINUTE), now, mine, 1)).toEqual([due])
+    // a cutoff after `now` still stops at `now`
+    expect(await listDueForNotify(db, new Date('3000-01-01T00:00:00Z'), now, mine, 10)).toEqual([due, dueLater, recent])
+  } finally {
+    for (const id of [due, dueLater, recent, otherRun]) await quarantine(id)
+  }
 })
 
-test('listQuotesToDelete finds stale uploads and year-old requests; deleteQuotes deletes only the ids given', async () => {
-  // Backdated well before any real row, so the result can only include rows made by tests.
+test('listDueForNotify in the live scope skips test rows and keeps rows with no ip hash', async () => {
+  // Both rows are submitted in 2999, so the production cron never sees them; the test passes a time in 2999.
+  const now = new Date('2999-06-01T00:00:00Z')
+  const testRow = await submittedWithAttempts(0)
+  const noHash = await submittedWithAttempts(0)
+  // Created in 2000, so if this run is killed below, the hourly cleanup deletes the row.
+  await backdate(noHash, new Date('2000-01-01T00:00:00Z'))
+  await db.from('quote_requests').update({ ip_hash: null }).eq('id', noHash).throwOnError()
+  let ids: string[]
+  try {
+    ids = await listDueForNotify(db, plus(now, -2 * MINUTE), now, live, 1000)
+  } finally {
+    // The marker goes back at once, so the stale-row sweep can find the row again.
+    await db.from('quote_requests').update({ ip_hash: `${marker}:quote` }).eq('id', noHash).throwOnError()
+  }
+  expect(ids).toContain(noHash)
+  expect(ids).not.toContain(testRow)
+})
+
+test('listQuotesToDelete finds uploads older than 3 hours and requests older than 12 months in its scope; deleteQuotes deletes only the ids given', async () => {
+  // Backdated well before any real row; the test scope reaches only this run's rows.
   const now = new Date('2001-06-01T00:00:00Z')
   const ago = (ms: number) => new Date(now.getTime() - ms)
   const staleUpload = await newQuote()
-  await backdate(staleUpload, ago(25 * HOUR))
+  await backdate(staleUpload, ago(3 * HOUR + MINUTE))
   const freshUpload = await newQuote()
-  await backdate(freshUpload, ago(23 * HOUR))
+  await backdate(freshUpload, ago(3 * HOUR - MINUTE))
+  const otherRun = await newQuote({ ipHash: `${otherMarker()}:quote` })
+  await backdate(otherRun, ago(4 * HOUR))
   const yearOld = await newQuote()
   const monthsOld = await newQuote()
   for (const [id, age] of [[yearOld, 400 * DAY], [monthsOld, 330 * DAY]] as const) {
@@ -328,24 +366,49 @@ test('listQuotesToDelete finds stale uploads and year-old requests; deleteQuotes
     await backdate(id, ago(age))
   }
 
-  const ids = await listQuotesToDelete(db, now)
-  expect(ids).toEqual(expect.arrayContaining([staleUpload, yearOld]))
-  for (const id of [freshUpload, monthsOld]) expect(ids).not.toContain(id)
+  expect((await listQuotesToDelete(db, now, mine)).sort()).toEqual([staleUpload, yearOld].sort())
+  // the live scope covers every row, test rows too
+  expect(await listQuotesToDelete(db, now, live)).toEqual(expect.arrayContaining([staleUpload, yearOld, otherRun]))
 
   await deleteQuotes(db, [staleUpload, yearOld])
   expect(await getQuote(db, staleUpload)).toBeNull()
   expect(await getQuote(db, yearOld)).toBeNull()
-  expect(await getQuote(db, freshUpload)).not.toBeNull()
-  expect(await getQuote(db, monthsOld)).not.toBeNull()
+  for (const id of [freshUpload, monthsOld, otherRun]) expect(await getQuote(db, id)).not.toBeNull()
 })
 
-test('deleteOldRateLimits removes windows older than an hour', async () => {
-  // Year 2000 windows: the cutoff below can only reach rows made by tests.
-  await hitRateLimit(db, `${marker}:old`, new Date('2000-01-01T09:30:00Z'))
-  await hitRateLimit(db, `${marker}:current`, new Date('2000-01-01T12:10:00Z'))
-  await deleteOldRateLimits(db, new Date('2000-01-01T12:30:00Z'))
-  const { data } = await db.from('rate_limits').select('ip_hash').like('ip_hash', `${marker}:%`).throwOnError()
-  expect(data.map((r: { ip_hash: string }) => r.ip_hash)).toEqual([`${marker}:current`])
+test('deleteOldRateLimits removes windows older than an hour in its scope', async () => {
+  // Year 2000 windows: no real window is that old.
+  const other = `${otherMarker()}:old`
+  try {
+    await hitRateLimit(db, `${marker}:old`, new Date('2000-01-01T09:30:00Z'))
+    await hitRateLimit(db, `${marker}:current`, new Date('2000-01-01T12:10:00Z'))
+    await hitRateLimit(db, other, new Date('2000-01-01T09:30:00Z'))
+    await deleteOldRateLimits(db, new Date('2000-01-01T12:30:00Z'), mine)
+    const hashes = async () =>
+      (await db.from('rate_limits').select('ip_hash').in('ip_hash', [`${marker}:old`, `${marker}:current`, other]).throwOnError()).data
+        .map((r: { ip_hash: string }) => r.ip_hash)
+        .sort()
+    expect(await hashes()).toEqual([`${marker}:current`, other].sort())
+    // the live scope covers every row, test rows too
+    await deleteOldRateLimits(db, new Date('2000-01-01T12:30:00Z'), live)
+    expect(await hashes()).toEqual([`${marker}:current`])
+  } finally {
+    await db.from('rate_limits').delete().eq('ip_hash', other).throwOnError()
+  }
+})
+
+test('a test scope refuses anything but a test run marker, before it queries', async () => {
+  const t = new Date('2000-01-01T00:00:00Z')
+  for (const bad of ['', '%', '_', 'test-%', `${marker}%`, `${marker}_`, `${marker}:quote`, 'test-1-0123abc', 'test-x-0123abcd', 'test-1-0123ABCD']) {
+    const scope: RowScope = { kind: 'test', marker: bad }
+    for (const run of [
+      () => listDueForNotify(db, t, t, scope, 1),
+      () => failExhausted(db, t, scope),
+      () => listQuotesToDelete(db, t, scope),
+      () => deleteOldRateLimits(db, t, scope),
+    ])
+      await expect(run()).rejects.toThrow('row scope: not a test marker')
+  }
 })
 
 test('signed upload target accepts an upload and listUploaded sees it', async () => {

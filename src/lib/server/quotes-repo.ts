@@ -58,6 +58,13 @@ export type SubmitColumns = Partial<
   >
 >
 
+/**
+ * Which rows a bulk call may touch. The crons pass `live`: every row, except that notify calls skip
+ * rows made by tests. Tests share the production database, so they pass their run's marker and
+ * touch only rows whose ip_hash starts with it.
+ */
+export type RowScope = { kind: 'live' } | { kind: 'test'; marker: string }
+
 /** Also written into record_notify_failure (migration 20261221020000_notify_state). */
 export const MAX_NOTIFY_ATTEMPTS = 5
 /** A claimed request is left to its sender this long before another claim may take it. */
@@ -145,6 +152,26 @@ export async function submitQuote(
     })
     .throwOnError()
   return data === true
+}
+
+/** A test run's marker (`marker` in tests/helpers/db.ts). It holds no `%` or `_`, so it is never a wildcard. */
+const TEST_MARKER = /^test-\d+-[0-9a-f]{8}$/
+/** PostgREST filter: not a test row. Real ip hashes are 64 hex characters; a null one is kept. */
+const NOT_TEST_ROW = 'ip_hash.is.null,ip_hash.not.like.test-*'
+
+type ScopeFilters<Q> = { like(column: 'ip_hash', pattern: string): Q; or(filters: string): Q }
+
+/**
+ * Narrows the query to the scope: a test scope to its marker's rows (throwing, before any query
+ * runs, on anything that is not a test marker); a live scope to every row, or to every row but
+ * test rows when `skipTestRows`.
+ */
+function inScope<Q extends ScopeFilters<Q>>(q: Q, scope: RowScope, skipTestRows: boolean): Q {
+  if (scope.kind === 'test') {
+    if (!TEST_MARKER.test(scope.marker)) throw new Error('row scope: not a test marker')
+    return q.like('ip_hash', `${scope.marker}%`)
+  }
+  return skipTestRows ? q.or(NOT_TEST_ROW) : q
 }
 
 /** PostgREST filter: no attempt was claimed, or the latest claim's lease has run out by `now`. */
@@ -237,47 +264,71 @@ export async function recordNotifyFailure(
  * Sets `failed` on `new` requests, submitted by `now`, that used every attempt without recording
  * a result (the sender died after its claim) and whose latest claim's lease has run out, so a
  * last attempt still sending is never failed. Returns their ids for the failure report.
+ * The live scope skips test rows.
  */
-export async function failExhausted(db: SupabaseClient, now: Date): Promise<string[]> {
-  const { data } = await db
-    .from('quote_requests')
-    .update({ status: 'failed' })
-    .eq('status', 'new')
-    .gte('notify_attempts', MAX_NOTIFY_ATTEMPTS)
-    .lte('submitted_at', now.toISOString())
-    .or(leaseOver(now))
+export async function failExhausted(db: SupabaseClient, now: Date, scope: RowScope): Promise<string[]> {
+  // PostgREST ANDs the lease `or` with the live scope's `or`, as it does every filter.
+  const { data } = await inScope(
+    db
+      .from('quote_requests')
+      .update({ status: 'failed' })
+      .eq('status', 'new')
+      .gte('notify_attempts', MAX_NOTIFY_ATTEMPTS)
+      .lte('submitted_at', now.toISOString())
+      .or(leaseOver(now)),
+    scope,
+    true,
+  )
     .select('id')
     .throwOnError()
   return data.map((r) => r.id)
 }
 
 /**
- * Ids of `new` requests submitted before the cutoff, oldest first. Callers pass a past time
- * (the cron: 2 minutes ago), so a request submitted in the future is never listed.
+ * Ids of at most `limit` `new` requests submitted before the cutoff and by `now`, oldest first,
+ * so a request submitted in the future is never listed. The live scope skips test rows.
  */
-export async function listDueForNotify(db: SupabaseClient, submittedBefore: Date): Promise<string[]> {
-  const { data } = await db
-    .from('quote_requests')
-    .select('id')
-    .eq('status', 'new')
-    .lt('submitted_at', submittedBefore.toISOString())
+export async function listDueForNotify(
+  db: SupabaseClient,
+  submittedBefore: Date,
+  now: Date,
+  scope: RowScope,
+  limit: number,
+): Promise<string[]> {
+  const { data } = await inScope(
+    db
+      .from('quote_requests')
+      .select('id')
+      .eq('status', 'new')
+      .lt('submitted_at', submittedBefore.toISOString())
+      .lte('submitted_at', now.toISOString()),
+    scope,
+    true,
+  )
     .order('submitted_at')
+    .limit(limit)
     .throwOnError()
   return data.map((r) => r.id)
 }
 
-/** Ids of `uploading` requests older than 24 hours and of any request older than 12 months. */
-export async function listQuotesToDelete(db: SupabaseClient, now: Date): Promise<string[]> {
-  const staleUpload = new Date(now.getTime() - 24 * HOUR)
+/**
+ * Ids of `uploading` requests older than 3 hours and of any request older than 12 months. The
+ * live scope covers every row, so it also clears test rows a killed run left behind.
+ */
+export async function listQuotesToDelete(db: SupabaseClient, now: Date, scope: RowScope): Promise<string[]> {
+  const staleUpload = new Date(now.getTime() - 3 * HOUR)
   const yearAgo = new Date(now)
   yearAgo.setUTCFullYear(yearAgo.getUTCFullYear() - 1)
-  const { data } = await db
-    .from('quote_requests')
-    .select('id')
-    .or(
-      `and(status.eq.uploading,created_at.lt."${staleUpload.toISOString()}"),created_at.lt."${yearAgo.toISOString()}"`,
-    )
-    .throwOnError()
+  const { data } = await inScope(
+    db
+      .from('quote_requests')
+      .select('id')
+      .or(
+        `and(status.eq.uploading,created_at.lt."${staleUpload.toISOString()}"),created_at.lt."${yearAgo.toISOString()}"`,
+      ),
+    scope,
+    false,
+  ).throwOnError()
   return data.map((r) => r.id)
 }
 
@@ -287,13 +338,16 @@ export async function deleteQuotes(db: SupabaseClient, ids: string[]): Promise<v
   await db.from('quote_requests').delete().in('id', ids).throwOnError()
 }
 
-/** Deletes rate-limit windows that started more than an hour before `now`. */
-export async function deleteOldRateLimits(db: SupabaseClient, now: Date): Promise<void> {
-  await db
-    .from('rate_limits')
-    .delete()
-    .lt('window_start', new Date(now.getTime() - HOUR).toISOString())
-    .throwOnError()
+/** Deletes rate-limit windows that started more than an hour before `now`. The live scope covers every row. */
+export async function deleteOldRateLimits(db: SupabaseClient, now: Date, scope: RowScope): Promise<void> {
+  await inScope(
+    db
+      .from('rate_limits')
+      .delete()
+      .lt('window_start', new Date(now.getTime() - HOUR).toISOString()),
+    scope,
+    false,
+  ).throwOnError()
 }
 
 /** Counts a request start for the IP hash; false once it is over 5 in the current UTC hour. */
