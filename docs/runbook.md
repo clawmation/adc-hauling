@@ -141,7 +141,7 @@ A build with all of those variables missing was checked and completes. You do no
 2. Check that two emails arrive. The first goes to `OWNER_EMAIL`, with the photos. The second goes to the address you gave on the form.
 3. In Supabase, open Table Editor, then `quote_requests`. The new row should show status `notified`, which means the emails went out. Right after sending it may show `new` for a moment.
 4. In Healthchecks.io, check that the check shows as up.
-5. You can leave the test row. It is deleted with the others after 12 months. If you delete it by hand, delete only that one row.
+5. You can leave the test row. It is deleted with the others after 12 months. If you delete it by hand, delete only that one request, and delete its photo folder first, then the row, as in "When a customer asks us to delete their data".
 
 ## When a failure alert arrives
 
@@ -154,6 +154,16 @@ An alert means at least one request could not be emailed to you, after several t
 5. Photo links in the owner email expire after 30 days. After that, use Storage.
 
 Sends that time out are retried, so you may get a duplicate email for one request. That is expected. A duplicate is better than a lost request.
+
+## When a customer asks us to delete their data
+
+The privacy page tells customers they can ask. Do it in this order, because the order matters: deleting a row removes its photo list but not the photo files, and the hourly cleanup finds photo folders only through their rows. A folder left behind without its row stays forever.
+
+1. Open Supabase, then Table Editor, then `quote_requests`.
+2. Find every request from that customer. Filter by `phone` or by `email`. Phone numbers are saved as `+1` and 10 digits, for example `+15555550100`. Note the `id` of each row.
+3. For each id, delete the photos first: open Storage, the `quote-photos` bucket, then the `quotes` folder. Select the folder with the same name as the id (`quote-photos/quotes/<id>/`) and delete it. A request without photos has no folder; skip this step for it.
+4. Then delete the row in `quote_requests`. Its entries in `quote_photos` go with it.
+5. Tell the customer it is done.
 
 ## How long things are kept
 
