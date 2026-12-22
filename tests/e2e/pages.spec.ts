@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import { overflowing } from './overflow'
 
 const paths = ['/', '/quote/sent', '/business', '/residential', '/privacy']
 for (const base of paths) for (const lang of ['en', 'vi'] as const) {
@@ -7,7 +8,7 @@ for (const base of paths) for (const lang of ['en', 'vi'] as const) {
     await page.setViewportSize({ width: 320, height: 700 })
     const res = await page.goto(url); expect(res!.status()).toBe(200)
     await expect(page.locator('h1')).toHaveCount(1)
-    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+    expect(await overflowing(page)).toEqual([])
     expect(await page.locator('body').innerText()).not.toMatch(/licensed|insured|[—–]/i)
   })
 }
@@ -21,7 +22,7 @@ test('every Get a quote link goes to the quote page', async ({ page }) => {
     expect(await a.getAttribute('href')).toBe('/vi/quote')
 })
 test('the 404 is rendered on the server in both languages', async ({ request }) => {
-  for (const [url, h1] of [['/nope', 'Page not found'], ['/vi/nope', 'Không tìm thấy trang']]) {
+  for (const [url, h1] of [['/nope', 'Page not found'], ['/vi/nope', 'Không\u00a0tìm\u00a0thấy\u00a0trang']]) {
     const res = await request.get(url)
     expect(res.status()).toBe(404)
     expect(await res.text()).toContain(`<h1>${h1}</h1>`)
@@ -33,4 +34,9 @@ test('the link to the current page is marked', async ({ page }) => {
   await expect(page.locator('nav a[href="/residential"]')).toHaveAttribute('aria-current', 'page')
   await page.goto('/privacy')
   await expect(page.locator('footer').getByRole('link', { name: 'Privacy' })).toHaveAttribute('aria-current', 'page')
+})
+test('the overflow check catches an element past the right edge', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 700 }); await page.goto('/')
+  await page.evaluate(() => { const d = document.createElement('div'); d.id = 'wide'; d.style.width = '400px'; d.style.height = '10px'; document.body.append(d) })
+  expect(await overflowing(page)).toContain('div#wide right=400')
 })
