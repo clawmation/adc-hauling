@@ -179,7 +179,8 @@ export function Turnstile({
 
   return (
     <div ref={boxRef} className="turnstile-box">
-      <p className="turnstile-hint" role="status">
+      {/* read out when it appears; not a status role, so the form keeps one status region (its sending state) */}
+      <p className="turnstile-hint" aria-live="polite">
         {challenged ? hint : null}
       </p>
       <div ref={ref} className="turnstile" />
