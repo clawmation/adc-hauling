@@ -20,7 +20,8 @@ There is one Supabase project, and it is the live one. There is no local or deve
    - `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` and `SUPABASE_SECRET_KEY`: Supabase dashboard, Settings, API Keys.
    - `SUPABASE_ACCESS_TOKEN`: Supabase dashboard, Account, Access Tokens. Used only by `npm run db:push`.
    - `SUPABASE_TEST_PROJECT`: the project ref, which is the part of the project URL before `.supabase.co`.
-3. `npm run dev` starts the site.
+3. Link the project: `node scripts/supabase.mjs link --project-ref <ref>`, with the same ref as `SUPABASE_TEST_PROJECT`. The wrapper accepts only the project in `NEXT_PUBLIC_SUPABASE_URL`. This creates `supabase/.temp/project-ref`, which the wrapper and the test guards read. Without it, `db:push` and the test commands refuse to run.
+4. `npm run dev` starts the site.
 
 Emails are not sent in development. They are written as JSON files to `.outbox/`.
 
