@@ -233,7 +233,13 @@ test('anything thrown after the claim is recorded as a code only', async () => {
     },
   }
   const id = await submittedQuote()
-  expect(await notifyQuote(id, clocked(throwing).deps)).toBe('retry')
+  const logged = vi.spyOn(console, 'error').mockImplementation(() => {})
+  try {
+    expect(await notifyQuote(id, clocked(throwing).deps)).toBe('retry')
+    expect(logged.mock.calls).toEqual([['notify internal', id, 'Error']])
+  } finally {
+    logged.mockRestore()
+  }
   expect(await getQuote(db, id)).toMatchObject({ status: 'new', notifyAttempts: 1, lastError: 'internal' })
 })
 

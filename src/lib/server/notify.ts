@@ -82,8 +82,11 @@ export async function notifyQuote(id: string, deps: Deps): Promise<NotifyResult>
     }
 
     return (await markNotified(deps.db, id, deps.now())) ? 'notified' : await storedOutcome(deps.db, id)
-  } catch {
-    // The message could hold anything, so only the code is stored.
+  } catch (e) {
+    // The message could hold anything, so only the code is stored, and only the error's name
+    // (and its code, if it has one) is logged.
+    const code = typeof (e as { code?: unknown })?.code === 'string' ? (e as { code: string }).code : null
+    console.error('notify internal', id, e instanceof Error ? e.name : typeof e, ...(code ? [code] : []))
     return fail('internal')
   }
 }
