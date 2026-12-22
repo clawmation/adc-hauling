@@ -53,7 +53,7 @@ export default async function Home({ params }: PageProps<'/[lang]'>) {
       <section className="who" aria-label={h.who}>
         <div className="wrap who-grid">
           <article className="door" id="business">
-            <Image src="/images/renovation.jpg" width={1200} height={800} sizes="(max-width: 980px) 100vw, 576px" alt={h.business.photoAlt} />
+            <Image src="/images/renovation.jpg" width={1200} height={800} sizes="(max-width: 980px) 100vw, 686px" alt={h.business.photoAlt} />
             <div className="door-body">
               <h2>{h.business.heading}</h2>
               <p className="for">{h.business.for}</p>
@@ -66,7 +66,7 @@ export default async function Home({ params }: PageProps<'/[lang]'>) {
             </div>
           </article>
           <article className="door" id="homes">
-            <Image src="/images/furniture.jpg" width={1200} height={800} sizes="(max-width: 980px) 100vw, 576px" alt={h.homes.photoAlt} />
+            <Image src="/images/furniture.jpg" width={1200} height={800} sizes="(max-width: 980px) 100vw, 686px" alt={h.homes.photoAlt} />
             <div className="door-body">
               <h2>{h.homes.heading}</h2>
               <p className="for">{h.homes.for}</p>

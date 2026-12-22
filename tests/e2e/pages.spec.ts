@@ -17,8 +17,8 @@ test('home photos line up with the page on computers and reach the screen edges 
     const r = e.getBoundingClientRect(); return [Math.round(r.left), Math.round(r.right)]
   }))
   await page.setViewportSize({ width: 1440, height: 900 }); await page.goto('/')
-  // the page's 1280px column with its 32px side padding, split in half around a 64px gap
-  expect(await edges()).toEqual([[112, 688], [752, 1328]])
+  // the page's 1280px column with its 32px side padding, split 7 to 5 around a 40px gap
+  expect(await edges()).toEqual([[112, 798], [642, 1328]])
   await page.setViewportSize({ width: 390, height: 844 })
   expect(await edges()).toEqual([[0, 390], [0, 390]])
 })

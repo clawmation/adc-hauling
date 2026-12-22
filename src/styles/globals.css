@@ -124,12 +124,13 @@ html:lang(vi) .field > label:not(.drop),html:lang(vi) .field > legend,html:lang(
 .hero .lead{margin:var(--s5) auto var(--s6);color:#dfe6f2;max-width:560px;text-wrap:balance}
 .ctas{display:flex;gap:var(--s3);flex-wrap:wrap;justify-content:center}
 
-.who{padding:var(--s9) 0;overflow-x:clip}
-.who-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--s9)}
-/* one row each: a photo in half the page width that fades toward the words beside it, sides swapped on the second row */
-.door{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:var(--s8);align-items:center}
+.who{padding:var(--s8) 0;overflow-x:clip}
+.who-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--s8)}
+/* one row each: a photo a little wider than half the page that fades toward the words beside it, sides swapped on the second row */
+.door{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:var(--s7);align-items:center}
+.door:last-child{grid-template-columns:minmax(0,5fr) minmax(0,7fr)}
 .door{--fade:#000 62%,rgba(0,0,0,.74) 73%,rgba(0,0,0,.26) 89%,transparent 100%}
-.door img{display:block;width:100%;height:480px;object-fit:cover;border-radius:var(--r-btn);
+.door img{display:block;width:100%;height:440px;object-fit:cover;border-radius:var(--r-btn);
   -webkit-mask-image:linear-gradient(to right,var(--fade));mask-image:linear-gradient(to right,var(--fade))}
 .door:last-child img{order:1;-webkit-mask-image:linear-gradient(to left,var(--fade));mask-image:linear-gradient(to left,var(--fade))}
 .door-body{display:flex;flex-direction:column;align-items:flex-start}
@@ -142,12 +143,14 @@ html:lang(vi) .field > label:not(.drop),html:lang(vi) .field > legend,html:lang(
 .door .go:hover{text-decoration:underline;text-underline-offset:6px}
 .door .go:active{color:var(--blue-press)}
 
+/* small laptops: equal halves, so the Vietnamese headings stay on one line */
+@media (min-width:981px) and (max-width:1180px){
+  .door,.door:last-child{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+}
 @media (max-width:980px){
   .hero{min-height:0;padding:var(--s8) 0}
-  .who{padding:var(--s8) 0}
-  .who-grid{gap:var(--s8)}
   /* the photo spans the screen and fades into the words below it */
-  .door{display:flex;flex-direction:column;gap:var(--s5)}
+  .door,.door:last-child{display:flex;flex-direction:column;gap:var(--s5)}
   .door img,.door:last-child img{order:0;width:100vw;max-width:none;height:auto;aspect-ratio:3/2;border-radius:0;-webkit-mask-image:linear-gradient(to bottom,#000 55%,transparent 100%);mask-image:linear-gradient(to bottom,#000 55%,transparent 100%)}
   .door-body{width:100%}
 }
