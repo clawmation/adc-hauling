@@ -224,6 +224,10 @@
     "getQuote": "Nhận báo giá",
     "language": "Ngôn ngữ"
   },
+  "contact": {
+    "email": "Email",
+    "orEmail": "hoặc email"
+  },
   "footer": {
     "privacy": "Quyền riêng tư",
     "googleProfile": "Hồ sơ Google",

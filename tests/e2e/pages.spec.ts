@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import { site } from '@/config/site'
 import { overflowing } from './overflow'
 
 const paths = ['/', '/quote', '/quote/sent', '/quote/sent?for=business', '/business', '/residential', '/privacy']
@@ -57,4 +58,14 @@ test('the overflow check catches an element past the right edge', async ({ page 
   await page.setViewportSize({ width: 320, height: 700 }); await page.goto('/')
   await page.evaluate(() => { const d = document.createElement('div'); d.id = 'wide'; d.style.width = '400px'; d.style.height = '10px'; document.body.append(d) })
   expect(await overflowing(page)).toContain('div#wide right=400')
+})
+
+test('the email is shown with the phone on every page', async ({ page }) => {
+  for (const lang of ['', '/es', '/vi']) for (const path of ['', '/quote', '/quote/sent', '/business', '/residential', '/privacy']) {
+    await page.goto(lang + path || '/')
+    const email = page.locator(`a[href="mailto:${site.email}"]`)
+    await expect(page.locator('footer').locator(email), `${lang + path || '/'} footer`).toHaveCount(1)
+    // and once in the page itself, where it names the phone
+    await expect(email, `${lang + path || '/'} in all`).toHaveCount(path === '/residential' ? 1 : 2)
+  }
 })

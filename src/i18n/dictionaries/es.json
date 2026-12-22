@@ -224,6 +224,10 @@
     "getQuote": "Pida un precio",
     "language": "Idioma"
   },
+  "contact": {
+    "email": "Escriba a",
+    "orEmail": "o escriba a"
+  },
   "footer": {
     "privacy": "Privacidad",
     "googleProfile": "Perfil de Negocio en Google",

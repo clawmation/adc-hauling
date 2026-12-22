@@ -172,6 +172,8 @@ html:lang(vi) .field > label:not(.drop),html:lang(vi) .field > legend,html:lang(
 .ask .wrap{display:flex;align-items:center;justify-content:space-between;gap:var(--s6)}
 .ask h2{margin:0;font:300 var(--t-h2)/1.1 var(--sans);letter-spacing:-.04em}
 .ask .lead{margin:var(--s3) 0 0;color:#dfe6f2}
+.ask .mail{margin:var(--s2) 0 0;font:400 var(--t-ui)/1.5 var(--sans);color:#dfe6f2}
+.ask .mail a{color:var(--on-dark)}
 
 /* small laptops: equal halves, so the Vietnamese headings stay on one line */
 @media (min-width:981px) and (max-width:1180px){

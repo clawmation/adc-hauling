@@ -113,6 +113,7 @@ export default async function Home({ params }: PageProps<'/[lang]'>) {
           <div>
             <h2 id="ask">{h.askHeading}</h2>
             <p className="lead">{h.askLead}</p>
+            <p className="mail">{dict.contact.email} <a href={`mailto:${site.email}`}>{site.email}</a></p>
           </div>
           <div className="ctas">
             <Link className="btn btn-primary" href={quote}>

@@ -10,6 +10,7 @@ export function Footer({ locale, dict, path }: { locale: Locale; dict: Dictionar
       <div className="wrap">
         <span className="name">{site.name}</span>
         <a href={`tel:${site.phone.tel}`}>{site.phone.display}</a>
+        <a href={`mailto:${site.email}`}>{site.email}</a>
         <span>{site.serviceArea[locale]}</span>
         <Link href={localePath(locale, '/privacy')} aria-current={path === '/privacy' ? 'page' : undefined}>{f.privacy}</Link>
         {site.googleBusinessProfileUrl && <a href={site.googleBusinessProfileUrl}>{f.googleProfile}</a>}

@@ -38,6 +38,7 @@ export function localBusinessJsonLd(): Record<string, unknown> {
     '@type': 'LocalBusiness',
     name: site.name,
     telephone: site.phone.tel,
+    email: site.email,
     areaServed: site.serviceArea.en,
     ...(site.googleBusinessProfileUrl ? { sameAs: [site.googleBusinessProfileUrl] } : {}),
   }

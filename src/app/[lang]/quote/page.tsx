@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { Header } from '@/components/Header'
 import { Footer } from '@/components/Footer'
+import { PhoneOrEmail } from '@/components/PhoneOrEmail'
 import { QuoteForm } from '@/components/quote/QuoteForm'
 import { site } from '@/config/site'
 import { getDictionary } from '@/i18n/get-dictionary'
@@ -33,7 +34,7 @@ export default async function Quote({ params, searchParams }: PageProps<'/[lang]
           </div>
           <QuoteForm locale={lang} dict={q} errors={dict.formErrors} initialKind={initialKind} phone={site.phone} />
           <p className="call">
-            {q.call} <a href={`tel:${site.phone.tel}`}>{site.phone.display}</a>.
+            {q.call} <PhoneOrEmail dict={dict.contact} />.
           </p>
         </main>
       </div>

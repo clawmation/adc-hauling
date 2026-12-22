@@ -2,7 +2,7 @@ import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { Header } from '@/components/Header'
 import { Footer } from '@/components/Footer'
-import { site } from '@/config/site'
+import { PhoneOrEmail } from '@/components/PhoneOrEmail'
 import { getDictionary } from '@/i18n/get-dictionary'
 import { hasLocale } from '@/i18n/locales'
 import { pageMetadata } from '@/lib/seo'
@@ -34,7 +34,7 @@ export default async function QuoteSent({ params, searchParams }: PageProps<'/[l
             <li>{business ? s.businessLook : s.look}</li>
             <li>{business ? s.businessReply : s.reply}</li>
             <li>
-              {s.call} <a href={`tel:${site.phone.tel}`}>{site.phone.display}</a>.
+              {s.call} <PhoneOrEmail dict={dict.contact} />.
             </li>
           </ul>
         </header>

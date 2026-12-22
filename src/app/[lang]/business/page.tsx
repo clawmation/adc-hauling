@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { Header } from '@/components/Header'
 import { Footer } from '@/components/Footer'
+import { PhoneOrEmail } from '@/components/PhoneOrEmail'
 import { BusinessForm } from '@/components/business/BusinessForm'
 import { site } from '@/config/site'
 import { getDictionary } from '@/i18n/get-dictionary'
@@ -42,7 +43,7 @@ export default async function Business({ params }: PageProps<'/[lang]/business'>
             <p>{b.accountSchedule}</p>
             <BusinessForm locale={lang} dict={dict.businessForm} photos={dict.quote.photos} errors={dict.formErrors} phone={site.phone} />
             <p>
-              {b.accountCall} <a href={`tel:${site.phone.tel}`}>{site.phone.display}</a>.
+              {b.accountCall} <PhoneOrEmail dict={dict.contact} />.
             </p>
           </div>
         </section>

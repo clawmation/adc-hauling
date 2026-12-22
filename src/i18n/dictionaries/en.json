@@ -224,6 +224,10 @@
     "getQuote": "Get a quote",
     "language": "Language"
   },
+  "contact": {
+    "email": "Email",
+    "orEmail": "or email"
+  },
   "footer": {
     "privacy": "Privacy",
     "googleProfile": "Google Business Profile",
