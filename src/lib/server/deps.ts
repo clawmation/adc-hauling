@@ -1,5 +1,6 @@
 import 'server-only'
 import type { SupabaseClient } from '@supabase/supabase-js'
+import { createEmailSender } from './email'
 import type { EmailSender } from './email/types'
 import { optionalEnv, requireEnv } from './env'
 import { createServiceClient } from './supabase'
@@ -18,11 +19,6 @@ export type Deps = {
   fetchFn: typeof fetch
 }
 
-/** Until the real senders exist, every send fails, so a request stays queued for a retry. */
-const notSetUpSender: EmailSender = {
-  send: async () => ({ ok: false, error: 'email sender not set up yet' }),
-}
-
 /** The production wiring, from the environment. Throws, naming the variable, when one is missing. */
 export function getDeps(): Deps {
   const turnstileSecret = requireEnv('TURNSTILE_SECRET_KEY')
@@ -30,7 +26,7 @@ export function getDeps(): Deps {
   return {
     db: createServiceClient(),
     verifyTurnstile: (token, ip) => verifyTurnstile(token, ip, turnstileSecret, fetchFn),
-    email: notSetUpSender,
+    email: createEmailSender(),
     now: () => new Date(),
     ipSalt: requireEnv('IP_HASH_SALT'),
     ownerEmail: requireEnv('OWNER_EMAIL'),

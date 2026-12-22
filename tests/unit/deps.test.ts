@@ -9,6 +9,8 @@ const env = {
   OWNER_EMAIL: 'owner@example.com',
   EMAIL_FROM: 'ADC Hauling <quotes@example.com>',
   HEARTBEAT_URL: '',
+  EMAIL_TRANSPORT: 'outbox',
+  RESEND_API_KEY: '',
 }
 
 afterEach(() => {
@@ -53,8 +55,17 @@ test('Turnstile is checked with TURNSTILE_SECRET_KEY', async () => {
   expect(new URLSearchParams(bodies[0]).get('secret')).toBe('unit-turnstile-secret')
 })
 
-test('the email sender reports that it is not set up yet', async () => {
-  stubEnv()
+test('getDeps refuses EMAIL_TRANSPORT=resend without RESEND_API_KEY, naming it', () => {
+  stubEnv({ EMAIL_TRANSPORT: 'resend' })
+  expect(() => getDeps()).toThrow('Missing environment variable RESEND_API_KEY')
+})
+
+test('getDeps sends email through Resend when EMAIL_TRANSPORT=resend', async () => {
+  // A made-up key, a closed local port and a stubbed fetch: nothing reaches Resend.
+  stubEnv({ EMAIL_TRANSPORT: 'resend', RESEND_API_KEY: 're_unit_test_not_a_key' })
+  vi.stubEnv('RESEND_BASE_URL', 'http://127.0.0.1:9')
+  const urls: string[] = []
+  vi.stubGlobal('fetch', async (url: string) => (urls.push(url), Response.json({ id: 'email-id' })))
   const result = await getDeps().email.send({
     to: 'owner@example.com',
     from: 'ADC Hauling <quotes@example.com>',
@@ -63,5 +74,6 @@ test('the email sender reports that it is not set up yet', async () => {
     text: 't',
     idempotencyKey: 'k',
   })
-  expect(result).toEqual({ ok: false, error: 'email sender not set up yet' })
+  expect(result).toEqual({ ok: true })
+  expect(urls).toEqual(['http://127.0.0.1:9/emails'])
 })

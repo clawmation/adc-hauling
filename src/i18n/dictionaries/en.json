@@ -139,5 +139,13 @@
     "body": "The page may have moved, or the address may be mistyped.",
     "home": "Back to home",
     "quote": "Get a quote"
+  },
+  "email": {
+    "subject": "ADC Hauling has your request",
+    "greeting": "Hello,",
+    "received": "We have your request and the details you sent.",
+    "next": "We will look them over and reply with a price.",
+    "reach": "To add or change anything, call us at {phone} or reply to this email.",
+    "signoff": "Thank you,"
   }
 }

@@ -167,6 +167,34 @@ test('recordNotifyFailure fails the row on the 5th attempt', async () => {
   expect(await claimForNotify(db, id)).toBeNull()
 })
 
+test('markNotified only changes new rows', async () => {
+  const open = await newQuote()
+  await markNotified(db, open, later)
+  expect(await getQuote(db, open)).toMatchObject({ status: 'uploading', notifiedAt: null })
+
+  const failed = await submittedWithAttempts(MAX_NOTIFY_ATTEMPTS)
+  await db.from('quote_requests').update({ status: 'failed' }).eq('id', failed).throwOnError()
+  await markNotified(db, failed, later)
+  expect(await getQuote(db, failed)).toMatchObject({ status: 'failed', notifiedAt: null })
+})
+
+test('recordNotifyFailure returns the stored status and leaves rows that are not new alone', async () => {
+  const done = await newQuote()
+  await submitQuote(db, done, columns, [], later)
+  await markNotified(db, done, later)
+  expect(await recordNotifyFailure(db, done, 'late failure')).toBe('notified')
+  expect(await getQuote(db, done)).toMatchObject({ status: 'notified', lastError: null })
+
+  const open = await newQuote()
+  expect(await recordNotifyFailure(db, open, 'early failure')).toBe('uploading')
+  expect(await getQuote(db, open)).toMatchObject({ status: 'uploading', lastError: null })
+
+  // a row that used every attempt without a recorded result is failed by the next failure
+  const exhausted = await submittedWithAttempts(MAX_NOTIFY_ATTEMPTS)
+  expect(await recordNotifyFailure(db, exhausted, 'last failure')).toBe('failed')
+  expect(await getQuote(db, exhausted)).toMatchObject({ status: 'failed', lastError: 'last failure' })
+})
+
 test('claimForNotify never takes a sixth attempt', async () => {
   const exhausted = await submittedWithAttempts(MAX_NOTIFY_ATTEMPTS)
   expect(await claimForNotify(db, exhausted)).toBeNull()

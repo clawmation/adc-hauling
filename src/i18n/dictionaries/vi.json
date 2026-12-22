@@ -139,5 +139,13 @@
     "body": "Trang có thể đã đổi chỗ, hoặc địa chỉ bị gõ sai.",
     "home": "Về trang chủ",
     "quote": "Nhận báo giá"
+  },
+  "email": {
+    "subject": "ADC Hauling đã nhận yêu cầu của quý khách",
+    "greeting": "Kính chào quý khách,",
+    "received": "Chúng tôi đã nhận yêu cầu và thông tin quý khách gửi.",
+    "next": "Chúng tôi sẽ xem qua và báo giá cho quý khách.",
+    "reach": "Muốn thêm hoặc sửa thông tin, quý khách gọi {phone} hoặc trả lời email này.",
+    "signoff": "Trân trọng,"
   }
 }

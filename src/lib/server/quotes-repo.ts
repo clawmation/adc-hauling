@@ -172,34 +172,46 @@ export async function claimForNotify(
   return { ...toQuote(claimed), photos }
 }
 
+/** Sets `notified` on a `new` request. A request in any other status keeps it. */
 export async function markNotified(db: SupabaseClient, id: string, now: Date): Promise<void> {
   await db
     .from('quote_requests')
     .update({ status: 'notified', notified_at: now.toISOString() })
     .eq('id', id)
+    .eq('status', 'new')
     .throwOnError()
 }
 
 /**
  * Records a failed send on a `new` request. It becomes `failed` once it has used
- * MAX_NOTIFY_ATTEMPTS attempts. Returns the request's status afterwards.
+ * MAX_NOTIFY_ATTEMPTS attempts. Returns the status stored afterwards: a request that is
+ * not `new` is left alone and its own status comes back.
  */
 export async function recordNotifyFailure(db: SupabaseClient, id: string, error: string): Promise<QuoteStatus> {
-  const { data: row } = await db
+  // Each update matches only a `new` row, and the status returned is the one it wrote.
+  const { data: failed } = await db
     .from('quote_requests')
-    .select('status, notify_attempts')
-    .eq('id', id)
-    .single()
-    .throwOnError()
-  if (row.status !== 'new') return row.status
-  const status: QuoteStatus = row.notify_attempts >= MAX_NOTIFY_ATTEMPTS ? 'failed' : 'new'
-  await db
-    .from('quote_requests')
-    .update({ status, last_error: error })
+    .update({ status: 'failed', last_error: error })
     .eq('id', id)
     .eq('status', 'new')
+    .gte('notify_attempts', MAX_NOTIFY_ATTEMPTS)
+    .select('status')
+    .maybeSingle()
     .throwOnError()
-  return status
+  if (failed) return failed.status
+  const { data: kept } = await db
+    .from('quote_requests')
+    .update({ last_error: error })
+    .eq('id', id)
+    .eq('status', 'new')
+    .lt('notify_attempts', MAX_NOTIFY_ATTEMPTS)
+    .select('status')
+    .maybeSingle()
+    .throwOnError()
+  if (kept) return kept.status
+  // Neither update matched: the row is not `new`, or it changed between the two updates.
+  const { data: row } = await db.from('quote_requests').select('status').eq('id', id).single().throwOnError()
+  return row.status
 }
 
 /**
