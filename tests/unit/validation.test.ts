@@ -160,8 +160,8 @@ describe('requests', () => {
     expect(startRequestSchema.safeParse(start).success).toBe(true)
     expect(startRequestSchema.safeParse({ ...start, website: 'x' }).success).toBe(false)
   })
-  test('locale is en or vi', () => {
-    expect(startRequestSchema.safeParse({ ...start, locale: 'vi' }).success).toBe(true)
+  test('locale is en, es or vi', () => {
+    for (const locale of ['es', 'vi']) expect(startRequestSchema.safeParse({ ...start, locale }).success).toBe(true)
     expect(startRequestSchema.safeParse({ ...start, locale: 'fr' }).success).toBe(false)
   })
   test('start allows 0 to 10 photos', () => {

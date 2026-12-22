@@ -26,5 +26,19 @@
   "/vi/business": [],
   "/vi/residential": [],
   "/vi/privacy": [],
-  "/vi/nope": []
+  "/vi/nope": [],
+  "/es": [
+    "dead-band: la foto del camión llena la franja azul alrededor del titular de basura y escombros",
+    "screen-word-budget: las listas para negocios y casas (escombros, muebles, garajes) son lo que el cliente revisa antes de pedir un precio, así que quedan completas"
+  ],
+  "/es/quote": [
+    "hero-balance: la página para pedir un precio empieza con el formulario; el cliente viene a enviar fotos, no a leer una portada",
+    "screen-word-budget: las etiquetas del formulario (fotos, código postal, fecha preferida) son el contenido de esta página",
+    "thin-section: el título presenta el formulario que está justo debajo (fotos, código postal), y el formulario es la página"
+  ],
+  "/es/quote/sent": [],
+  "/es/business": [],
+  "/es/residential": [],
+  "/es/privacy": [],
+  "/es/nope": []
 }

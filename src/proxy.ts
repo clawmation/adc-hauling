@@ -1,14 +1,14 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { defaultLocale } from '@/i18n/locales'
+import { defaultLocale, stripLocale } from '@/i18n/locales'
 
 export function proxy(request: NextRequest): NextResponse {
   const url = request.nextUrl.clone()
   const { pathname } = url
-  const isVi = pathname === '/vi' || pathname.startsWith('/vi/')
+  const { locale } = stripLocale(pathname)
   // the global 404 renders outside the [lang] layout and reads its language from here
   const headers = new Headers(request.headers)
-  headers.set('x-locale', isVi ? 'vi' : defaultLocale)
-  if (isVi) return NextResponse.next({ request: { headers } })
+  headers.set('x-locale', locale)
+  if (locale !== defaultLocale) return NextResponse.next({ request: { headers } })
 
   const prefix = `/${defaultLocale}`
   if (pathname === prefix || pathname.startsWith(`${prefix}/`)) {

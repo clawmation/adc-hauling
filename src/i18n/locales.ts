@@ -1,5 +1,9 @@
-export const locales = ['en', 'vi'] as const
+export const locales = ['en', 'es', 'vi'] as const
 export type Locale = (typeof locales)[number]
+
+/** Each language in its own words, for the language menu. */
+export const localeNames: Record<Locale, string> = { en: 'English', es: 'Español', vi: 'Tiếng Việt' }
+
 export const defaultLocale: Locale = 'en'
 
 export function hasLocale(v: string): v is Locale {

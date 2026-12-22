@@ -3,8 +3,8 @@ import { findPlaceholders, findSettingProblems, findRetryJobProblem } from '../.
 const real = `export const site = {
   phone: { display: '(213) 555-0148', tel: '+12135550148' },
   email: 'quotes@adchauling.com',
-  serviceArea: { en: 'Orange County, CA', vi: 'Quận Cam, CA' },
-  doNotTake: { en: ['Paint'], vi: ['Sơn'] } as { en: string[]; vi: string[] } | null,
+  serviceArea: { en: 'Orange County, CA', es: 'Condado de Orange, CA', vi: 'Quận Cam, CA' },
+  doNotTake: { en: ['Paint'], es: ['Pintura'], vi: ['Sơn'] } as { en: string[]; es: string[]; vi: string[] } | null,
 }`
 
 test('real values pass', () => {
@@ -16,8 +16,9 @@ test('each placeholder is reported', () => {
   expect(findPlaceholders(real.replace('+12135550148', '+15555550100'))).toHaveLength(1)
   expect(findPlaceholders(real.replace('quotes@adchauling.com', 'quotes@example.com'))).toHaveLength(1)
   expect(findPlaceholders(real.replace('Orange County, CA', '[Service area to be confirmed]'))).toHaveLength(1)
+  expect(findPlaceholders(real.replace('Condado de Orange, CA', '[Zona de servicio por confirmar]'))).toHaveLength(1)
   expect(findPlaceholders(real.replace('Quận Cam, CA', '[Khu vực phục vụ sẽ được xác nhận]'))).toHaveLength(1)
-  expect(findPlaceholders(real.replace(`{ en: ['Paint'], vi: ['Sơn'] }`, 'null'))).toEqual([
+  expect(findPlaceholders(real.replace(`{ en: ['Paint'], es: ['Pintura'], vi: ['Sơn'] }`, 'null'))).toEqual([
     'the list of items not taken (doNotTake is null)',
   ])
 })

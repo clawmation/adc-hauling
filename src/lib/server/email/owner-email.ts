@@ -10,7 +10,7 @@ export const PHOTO_LINK_SECONDS = 2_592_000
 export type EmailPhoto = { n: number; fullUrl: string; thumbUrl: string | null }
 
 const KIND: Record<QuoteKind, string> = { home: 'Home', business: 'Business', business_account: 'Business account' }
-const LANGUAGE: Record<QuoteRow['locale'], string> = { en: 'English', vi: 'Vietnamese' }
+const LANGUAGE: Record<QuoteRow['locale'], string> = { en: 'English', es: 'Spanish', vi: 'Vietnamese' }
 const CONTACT: Record<NonNullable<QuoteRow['contactPref']>, string> = { text: 'Text', call: 'Call', email: 'Email' }
 const FREQUENCY: Record<NonNullable<QuoteRow['frequency']>, string> = {
   one_time: 'One time',

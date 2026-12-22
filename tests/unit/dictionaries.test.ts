@@ -1,4 +1,5 @@
 import en from '@/i18n/dictionaries/en.json'
+import es from '@/i18n/dictionaries/es.json'
 import vi from '@/i18n/dictionaries/vi.json'
 import { MESSAGE_KEYS } from '@/lib/validation/quote'
 
@@ -14,11 +15,11 @@ function leaves(tree: Tree): unknown[] {
   return Object.values(tree).flatMap((v) => (typeof v === 'string' ? [v] : leaves(v)))
 }
 
-test('en and vi have the same keys', () => {
-  expect(keyPaths(vi)).toEqual(keyPaths(en))
+test('every language has the same keys', () => {
+  for (const tree of [es, vi]) expect(keyPaths(tree)).toEqual(keyPaths(en))
 })
 test('no empty strings and no dashes', () => {
-  for (const tree of [en, vi]) {
+  for (const tree of [en, es, vi]) {
     const all = leaves(tree)
     expect(all.length).toBeGreaterThan(0)
     for (const v of all) {
@@ -29,10 +30,10 @@ test('no empty strings and no dashes', () => {
   }
 })
 test('formErrors has a message for every validation key, and nothing else', () => {
-  for (const tree of [en, vi]) expect(Object.keys(tree.formErrors).sort()).toEqual([...MESSAGE_KEYS].sort())
+  for (const tree of [en, es, vi]) expect(Object.keys(tree.formErrors).sort()).toEqual([...MESSAGE_KEYS].sort())
 })
 test('the quote messages that name the phone or a count have the placeholder', () => {
-  for (const tree of [en, vi]) {
+  for (const tree of [en, es, vi]) {
     for (const k of ['expired', 'blocked', 'network'] as const) expect(tree.quote[k]).toContain('{phone}')
     expect(tree.quote.waiting).toContain('{count}')
     expect(tree.quote.photos.ignored).toContain('{count}')

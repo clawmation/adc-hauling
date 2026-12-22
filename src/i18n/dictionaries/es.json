@@ -1,0 +1,254 @@
+{
+  "meta": {
+    "siteName": "ADC Hauling"
+  },
+  "home": {
+    "title": "ADC Hauling: retiro de basura y escombros",
+    "description": "Retiro de basura y escombros para casas, contratistas y administradores de propiedades. Envíe fotos de lo que quiere que nos llevemos y ADC Hauling le responde con un precio.",
+    "heroAlt": "Un camión de caja blanco estacionado junto a un edificio",
+    "headline": "Retiro de basura y escombros, con precio por fotos.",
+    "lead": "Trabajamos para casas, contratistas y administradores de propiedades. Envíe fotos de la carga y le respondemos con un precio.",
+    "businessAccounts": "Cuentas para negocios",
+    "howHeading": "Cómo funciona",
+    "how": {
+      "photos": { "name": "Envíe fotos", "text": "Agregue hasta 10 fotos desde su teléfono o computadora, y su código postal." },
+      "price": { "name": "Reciba un precio", "text": "Revisamos las fotos y le respondemos por mensaje de texto, llamada o correo, como usted prefiera." },
+      "haul": { "name": "Nos lo llevamos", "text": "Si está de acuerdo con el precio, fijamos un día y pasamos a recogerlo." }
+    },
+    "askHeading": "¿Tiene algo que quiera que nos llevemos?",
+    "askLead": "Envíe fotos y le respondemos con un precio.",
+    "askCall": "Llame al",
+    "who": "Para quién trabajamos",
+    "business": {
+      "heading": "Para negocios",
+      "for": "Contratistas, administradores de propiedades y locales comerciales.",
+      "photoAlt": "Un cuarto en plena renovación, con las paredes abiertas y escombros en el piso",
+      "items": {
+        "debris": "Escombros de construcción y renovación",
+        "turnovers": "Limpieza de unidades y edificios desocupados",
+        "recurring": "Recogidas regulares con horario fijo",
+        "sites": "Varios lugares en una sola cuenta"
+      },
+      "link": "Abrir una cuenta"
+    },
+    "homes": {
+      "heading": "Para casas",
+      "for": "Recogidas de una sola vez para dueños e inquilinos.",
+      "photoAlt": "Sillas, cojines y muebles viejos amontonados afuera de un garaje",
+      "items": {
+        "furniture": "Muebles y colchones",
+        "appliances": "Electrodomésticos",
+        "cleanouts": "Vaciado de garajes, sótanos y casas completas",
+        "yard": "Desechos de jardín y escombros de remodelación"
+      }
+    }
+  },
+  "residential": {
+    "title": "Retiro de basura para casas: ADC Hauling",
+    "description": "Muebles, electrodomésticos, vaciado de casas, desechos de jardín y escombros de remodelación. Envíe fotos de lo que quiere que nos llevemos y ADC Hauling le responde con un precio.",
+    "heading": "Lo que recogemos en casas",
+    "lead": "Recogidas de una sola vez para dueños e inquilinos.",
+    "takeLabel": "Lo que nos llevamos",
+    "take": {
+      "furniture": "Sofás, camas, colchones y otros muebles",
+      "appliances": "Lavadoras, secadoras, estufas y refrigeradores",
+      "cleanouts": "Vaciado de garajes y sótanos",
+      "estate": "Vaciado de casas completas",
+      "yard": "Desechos de jardín: ramas, maleza, hojas en bolsas",
+      "remodel": "Escombros de remodelación: tablarroca, pisos, gabinetes"
+    },
+    "howHeading": "Cómo damos el precio",
+    "how": {
+      "photos": "Envíe fotos de todo lo que quiere que nos llevemos.",
+      "price": "Calculamos el precio con las fotos.",
+      "reply": "Le respondemos por mensaje de texto, llamada o correo, como usted haya elegido."
+    },
+    "notTakenHeading": "Lo que no nos llevamos",
+    "notTakenPlaceholder": "[Lista de lo que no nos llevamos, por confirmar]",
+    "notTakenNote": "¿No está seguro? Inclúyalo en sus fotos y pregúntenos."
+  },
+  "business": {
+    "title": "Retiro de escombros para negocios: ADC Hauling",
+    "description": "Escombros de construcción, limpieza de unidades y vaciado de edificios para contratistas, administradores de propiedades y locales comerciales, una sola vez o con horario fijo. Abra una cuenta para negocios con ADC Hauling.",
+    "heading": "Retiro de escombros para negocios",
+    "lead": "Contratistas, administradores de propiedades y locales comerciales.",
+    "cta": "Abrir una cuenta",
+    "haulLabel": "Lo que recogemos para negocios",
+    "haul": {
+      "debris": "Escombros de construcción y remodelación",
+      "turnovers": "Limpieza de unidades entre inquilinos",
+      "cleanouts": "Vaciado de edificios, sótanos y bodegas",
+      "fixtures": "Accesorios viejos y muebles de oficina",
+      "recurring": "Recogidas con horario fijo",
+      "sites": "Varios lugares en una sola cuenta"
+    },
+    "accountHeading": "Abra una cuenta para negocios",
+    "accountIntro": "Cuéntenos de su empresa y sus lugares de trabajo. Le respondemos con precios.",
+    "accountSchedule": "Trabajos de una sola vez, o recogidas cada semana, cada dos semanas o cada mes.",
+    "accountCall": "¿Prefiere hablar con nosotros? Llame al"
+  },
+  "quote": {
+    "title": "Pida un precio: ADC Hauling",
+    "metaDescription": "Envíe a ADC Hauling fotos de la basura o los escombros que quiere que nos llevemos y reciba un precio.",
+    "heading": "Pida un precio",
+    "lead": "Agregue fotos de todo lo que quiere que nos llevemos. Las revisamos y le respondemos con un precio.",
+    "stepJob": "1. El trabajo",
+    "stepDetails": "2. Sus datos",
+    "jobHeading": "¿Qué nos llevamos?",
+    "kind": "Esto es para",
+    "kindHome": "Mi casa",
+    "kindBusiness": "Un negocio",
+    "photos": {
+      "label": "Fotos",
+      "optional": "(opcional)",
+      "add": "Agregar fotos",
+      "hint": "Hasta 10, desde su teléfono o computadora",
+      "added": "Fotos agregadas",
+      "preparing": "Preparando",
+      "uploading": "Subiendo",
+      "retry": "Reintentar",
+      "notImage": "No es una foto",
+      "tooBig": "Más de 15 MB",
+      "remove": "Quitar",
+      "ignored": "Puede agregar hasta 10 fotos, así que dejamos fuera {count}.",
+      "someFailed": "Algunas fotos no se subieron. Vuelva a intentarlo, o quítelas y envíe las demás.",
+      "retryAll": "Reintentar todas"
+    },
+    "description": "Describa la carga",
+    "zip": "Código postal",
+    "date": "Fecha preferida",
+    "optional": "(opcional)",
+    "continue": "Continuar",
+    "detailsHeading": "¿Cómo nos comunicamos con usted?",
+    "reachNote": "Deje un teléfono o un correo para que podamos enviarle el precio.",
+    "name": "Nombre",
+    "phone": "Teléfono",
+    "email": "Correo electrónico",
+    "address": "Dirección",
+    "contactPref": "La mejor forma de contactarle",
+    "contactText": "Texto",
+    "contactCall": "Llamada",
+    "contactEmail": "Correo",
+    "privacy": "Usamos sus datos solo para enviarle este precio. Vea nuestro",
+    "privacyLink": "aviso de privacidad",
+    "back": "Atrás",
+    "send": "Enviar solicitud",
+    "sending": "Enviando…",
+    "waiting": "Todavía se están subiendo {count} de sus fotos. Podrá enviar la solicitud cuando terminen.",
+    "expired": "No pudimos mantener abierta esta solicitud. Agregue sus fotos otra vez y envíela, o llámenos al {phone}.",
+    "blocked": "No pudimos recibir esta solicitud en línea. Inténtelo más tarde o llámenos al {phone}.",
+    "network": "Su solicitud no se envió. Revise su conexión e inténtelo de nuevo, o llámenos al {phone}.",
+    "call": "¿Prefiere hablar con nosotros? Llame al"
+  },
+  "businessForm": {
+    "company": "Empresa",
+    "name": "Nombre de contacto",
+    "phone": "Teléfono",
+    "email": "Correo electrónico",
+    "siteCount": "Número de lugares",
+    "sites": "Direcciones o códigos postales de los lugares",
+    "frequency": "Con qué frecuencia",
+    "choose": "Elija una opción",
+    "frequencies": {
+      "one_time": "Una sola vez",
+      "weekly": "Cada semana",
+      "every_two_weeks": "Cada dos semanas",
+      "monthly": "Cada mes",
+      "as_needed": "Cuando haga falta"
+    },
+    "material": "Qué tipo de material",
+    "notes": "Notas",
+    "optional": "(opcional)",
+    "privacy": "Usamos sus datos solo para responder a esta solicitud. Vea nuestro",
+    "privacyLink": "aviso de privacidad",
+    "send": "Enviar solicitud",
+    "sending": "Enviando…",
+    "waiting": "Todavía se están subiendo {count} de sus fotos. Podrá enviar la solicitud cuando terminen.",
+    "expired": "No pudimos mantener abierta esta solicitud. Agregue sus fotos otra vez y envíela, o llámenos al {phone}.",
+    "blocked": "No pudimos recibir esta solicitud en línea. Inténtelo más tarde o llámenos al {phone}.",
+    "network": "Su solicitud no se envió. Revise su conexión e inténtelo de nuevo, o llámenos al {phone}."
+  },
+  "formErrors": {
+    "required": "Llene este campo.",
+    "zip": "Escriba un código postal de 5 dígitos.",
+    "phone": "Escriba un teléfono de 10 dígitos.",
+    "email": "Revise este correo electrónico.",
+    "emailNeeded": "Agregue un correo electrónico o elija otra forma de contacto.",
+    "tooLong": "Es demasiado largo. Acórtelo, por favor.",
+    "date": "Elija la fecha de hoy o una posterior.",
+    "photosMin": "Agregue al menos una foto.",
+    "photosMax": "Puede enviar hasta 10 fotos.",
+    "siteCount": "Escriba un número del 1 al 50."
+  },
+  "privacy": {
+    "title": "Privacidad: ADC Hauling",
+    "description": "Qué datos recopila ADC Hauling cuando usted pide un precio, para qué, cuánto tiempo los guarda y cómo pedir que los borre.",
+    "heading": "Privacidad",
+    "lead": "Lo que recopilamos para calcular su precio y comunicarnos con usted.",
+    "collectLabel": "Lo que recopilamos",
+    "collect": {
+      "photos": "Fotos de lo que quiere que nos llevemos",
+      "name": "Su nombre y teléfono",
+      "email": "Su correo electrónico, si nos lo da",
+      "address": "Su código postal y dirección",
+      "notes": "Sus notas y la fecha preferida",
+      "ip": "Un código irreversible creado a partir de su dirección IP, para evitar spam"
+    },
+    "keepHeading": "Cuánto tiempo lo guardamos",
+    "keep": {
+      "requests": "Solicitudes y fotos: 12 meses.",
+      "unsent": "Fotos de una solicitud no enviada: 2 días.",
+      "sooner": "Menos tiempo, si usted lo pide."
+    },
+    "whoHeading": "Quién lo maneja por nosotros",
+    "who": {
+      "supabase": "Supabase guarda su solicitud y sus fotos.",
+      "vercel": "Vercel mantiene este sitio web en funcionamiento.",
+      "resend": "Resend envía nuestros correos.",
+      "analytics": "Vercel Analytics cuenta las visitas sin usar cookies."
+    },
+    "deleteHeading": "Pida que lo borremos",
+    "deleteCall": "Llame al",
+    "deleteEmail": "Escriba a",
+    "deleteWho": "Díganos el nombre y el teléfono de la solicitud."
+  },
+  "sent": {
+    "title": "Solicitud enviada: ADC Hauling",
+    "description": "ADC Hauling recibió su solicitud y le responderá con un precio.",
+    "heading": "Recibimos su solicitud",
+    "lead": "Esto es lo que sigue.",
+    "look": "Revisamos las fotos y los datos que envió.",
+    "reply": "Le respondemos con un precio por mensaje de texto, llamada o correo, como usted lo pidió.",
+    "businessLook": "Revisamos los datos que envió.",
+    "businessReply": "Le llamamos o le escribimos sobre la cuenta.",
+    "call": "Para agregar o cambiar algo, llame al"
+  },
+  "header": {
+    "skip": "Ir al contenido",
+    "mainNav": "Principal",
+    "business": "Negocios",
+    "residential": "Casas",
+    "contact": "Contacto",
+    "getQuote": "Pida un precio",
+    "language": "Idioma"
+  },
+  "footer": {
+    "privacy": "Privacidad",
+    "googleProfile": "Perfil de Negocio en Google",
+    "rights": "ADC Hauling"
+  },
+  "notFound": {
+    "title": "Página no encontrada",
+    "body": "Puede que la página se haya movido o que la dirección tenga un error.",
+    "home": "Volver al inicio",
+    "quote": "Pida un precio"
+  },
+  "email": {
+    "subject": "ADC Hauling recibió su solicitud",
+    "greeting": "Hola:",
+    "received": "Recibimos su solicitud y los datos que envió.",
+    "next": "Los revisaremos y le responderemos con un precio.",
+    "reach": "Para agregar o cambiar algo, llámenos al {phone} o responda a este correo.",
+    "signoff": "Gracias,"
+  }
+}

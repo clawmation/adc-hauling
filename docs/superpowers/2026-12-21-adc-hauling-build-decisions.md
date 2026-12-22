@@ -185,3 +185,4 @@ These replace the matching parts of the spec, the plan and the rulings above.
 - The README now agrees with itself on deleting data (parked item R6).
 - Placeholders in `site.ts` no longer stop a production deploy; the build log lists them. `NEXT_PUBLIC_SITE_URL` is optional.
 - The quote form requires only the ZIP code, at the client's request. Phone, email and dates are still checked when given. A note on step 2 asks for a phone or email, but a request with neither is accepted. The business account form keeps its required fields.
+- Spanish at `/es`, at the client's request. The header's language link is now a menu with all three languages. A new language needs a dictionary, its entries in `locales.ts`, `site.ts`, `seo.ts` and `owner-email.ts`, and a migration widening `quote_requests_locale_check`, pushed before the site goes live.

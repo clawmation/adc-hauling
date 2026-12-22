@@ -19,8 +19,9 @@ test('/en prefix redirects to the unprefixed url', () => {
   expect(r.status).toBe(308)
   expect(r.headers.get('location')).toBe('http://localhost/quote?for=business')
 })
-test('/vi passes through', () => {
-  expect(run('/vi/quote').headers.get('x-middleware-rewrite')).toBeNull()
+test('/vi and /es pass through', () => {
+  for (const p of ['/vi', '/vi/quote', '/es', '/es/quote']) expect(run(p).headers.get('x-middleware-rewrite'), p).toBeNull()
+  expect(run('/essay').headers.get('x-middleware-rewrite')).toBe('http://localhost/en/essay')
 })
 test('browser language never redirects', () => {
   const r = proxy(new NextRequest('http://localhost/quote', { headers: { 'accept-language': 'vi-VN,vi;q=0.9' } }))
@@ -29,6 +30,7 @@ test('browser language never redirects', () => {
 })
 test('the locale reaches the global 404 in a request header', () => {
   expect(run('/vi/nope').headers.get('x-middleware-request-x-locale')).toBe('vi')
+  expect(run('/es/nope').headers.get('x-middleware-request-x-locale')).toBe('es')
   expect(run('/nope').headers.get('x-middleware-request-x-locale')).toBe('en')
 })
 test('the proxy never runs for Vercel Analytics, so its script and beacons are not rewritten or redirected', () => {

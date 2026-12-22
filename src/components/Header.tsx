@@ -2,7 +2,7 @@ import Link from 'next/link'
 import { localePath, type Locale } from '@/i18n/locales'
 import type { Dictionary } from '@/i18n/get-dictionary'
 import { site } from '@/config/site'
-import { LangLink } from './LangLink'
+import { LangMenu } from './LangMenu'
 
 export function Header({
   locale,
@@ -40,7 +40,7 @@ export function Header({
                 <a href="#contact">{h.contact}</a>
               </nav>
             )}
-            <LangLink locale={locale} path={path ?? '/'} label={h.langName} />
+            <LangMenu locale={locale} path={path ?? '/'} label={h.language} />
             <a className="tel" href={`tel:${site.phone.tel}`}>{site.phone.display}</a>
             {full && (
               <Link className="btn btn-primary" href={localePath(locale, '/quote')} aria-current={current('/quote')}>{h.getQuote}</Link>

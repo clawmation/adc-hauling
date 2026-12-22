@@ -1,4 +1,5 @@
 import en from '@/i18n/dictionaries/en.json'
+import es from '@/i18n/dictionaries/es.json'
 import vi from '@/i18n/dictionaries/vi.json'
 import { renderCustomerEmail } from '@/lib/server/email/customer-email'
 import { escapeHtml, oneLine } from '@/lib/server/email/escape'
@@ -190,5 +191,14 @@ test('customer email in English', () => {
 })
 
 test('both dictionaries put the phone number in the reach sentence', () => {
-  for (const t of [en.email, vi.email]) expect(t.reach).toContain('{phone}')
+  for (const t of [en.email, es.email, vi.email]) expect(t.reach).toContain('{phone}')
+})
+
+test('a Spanish request: Spanish to the customer, labeled Spanish for the owner', () => {
+  const q = { ...quote, locale: 'es' as const, email: 'ana@example.com' }
+  const e = renderCustomerEmail(q, es.email, o2)!
+  expect(e.subject).toBe(es.email.subject)
+  expect(e.html).toContain('<html lang="es">')
+  expect(e.text).toContain(es.email.next)
+  expect(renderOwnerEmail(q, [], o).text).toContain('Language: Spanish')
 })

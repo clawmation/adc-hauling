@@ -1,8 +1,8 @@
 import type { Metadata } from 'next'
-import { localePath, type Locale } from '@/i18n/locales'
+import { defaultLocale, localePath, locales, type Locale } from '@/i18n/locales'
 import { site } from '@/config/site'
 
-const ogLocale: Record<Locale, string> = { en: 'en_US', vi: 'vi_VN' }
+const ogLocale: Record<Locale, string> = { en: 'en_US', es: 'es_US', vi: 'vi_VN' }
 
 export function pageMetadata(
   locale: Locale,
@@ -15,7 +15,10 @@ export function pageMetadata(
     description: text.description,
     alternates: {
       canonical: url,
-      languages: { en: localePath('en', path), vi: localePath('vi', path), 'x-default': localePath('en', path) },
+      languages: {
+        ...Object.fromEntries(locales.map((l) => [l, localePath(l, path)])),
+        'x-default': localePath(defaultLocale, path),
+      },
     },
     openGraph: {
       title: text.title,

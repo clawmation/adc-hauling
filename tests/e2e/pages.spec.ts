@@ -2,8 +2,8 @@ import { expect, test } from '@playwright/test'
 import { overflowing } from './overflow'
 
 const paths = ['/', '/quote', '/quote/sent', '/quote/sent?for=business', '/business', '/residential', '/privacy']
-for (const base of paths) for (const lang of ['en', 'vi'] as const) {
-  const url = lang === 'vi' ? (base === '/' ? '/vi' : `/vi${base}`) : base
+for (const base of paths) for (const lang of ['en', 'es', 'vi'] as const) {
+  const url = lang === 'en' ? base : base === '/' ? `/${lang}` : `/${lang}${base}`
   test(`${url} renders, has one h1, no sideways scroll at 320`, async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 700 })
     const res = await page.goto(url); expect(res!.status()).toBe(200)
@@ -40,7 +40,7 @@ test('every Get a quote link goes to the quote page', async ({ page }) => {
     expect(await a.getAttribute('href')).toBe('/vi/quote')
 })
 test('the 404 is rendered on the server in both languages', async ({ request }) => {
-  for (const [url, h1] of [['/nope', 'Page not found'], ['/vi/nope', 'Không\u00a0tìm\u00a0thấy\u00a0trang']]) {
+  for (const [url, h1] of [['/nope', 'Page not found'], ['/es/nope', 'Página no encontrada'], ['/vi/nope', 'Không\u00a0tìm\u00a0thấy\u00a0trang']]) {
     const res = await request.get(url)
     expect(res.status()).toBe(404)
     expect(await res.text()).toContain(`<h1>${h1}</h1>`)

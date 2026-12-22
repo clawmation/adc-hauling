@@ -3,26 +3,27 @@
 import { join } from 'node:path'
 import { expect, test, type Page } from '@playwright/test'
 import en from '@/i18n/dictionaries/en.json' with { type: 'json' }
+import es from '@/i18n/dictionaries/es.json' with { type: 'json' }
 import vi from '@/i18n/dictionaries/vi.json' with { type: 'json' }
 import { cleanup, db, getRow, outboxFor, routeFromIp, testIp, waitNotified } from './db'
 import { FIXTURES } from './global-setup'
 import { overflowing } from './overflow'
 
 const small = join(FIXTURES, 'small.jpg')
-const dicts = { en, vi }
-const prefix = { en: '', vi: '/vi' }
+const dicts = { en, es, vi }
+const prefix = { en: '', es: '/es', vi: '/vi' }
 
 test.afterAll(cleanup)
 
 /** Opens the business page with this test's own IP on every /api/quotes request. */
-async function open(page: Page, lang: 'en' | 'vi' = 'en') {
+async function open(page: Page, lang: 'en' | 'es' | 'vi' = 'en') {
   const ids = await routeFromIp(page, testIp(test.info().parallelIndex))
   await page.goto(`${prefix[lang]}/business`)
   return ids
 }
 
 /** Everything but email, so a test can leave it out. */
-async function fillAll(page: Page, lang: 'en' | 'vi', email: string | null = 'ops@example.com') {
+async function fillAll(page: Page, lang: 'en' | 'es' | 'vi', email: string | null = 'ops@example.com') {
   const t = dicts[lang].businessForm
   await page.getByLabel(t.company, { exact: true }).fill('Harbor Property Group')
   await page.getByLabel(t.name, { exact: true }).fill('Lan Nguyen')
@@ -34,7 +35,7 @@ async function fillAll(page: Page, lang: 'en' | 'vi', email: string | null = 'op
   await page.getByLabel(t.material, { exact: false }).fill('Drywall and carpet')
 }
 
-for (const lang of ['en', 'vi'] as const)
+for (const lang of ['en', 'es', 'vi'] as const)
   test(`business account without photos (${lang})`, async ({ page }) => {
     const t = dicts[lang].businessForm
     const ids = await open(page, lang)
@@ -120,9 +121,9 @@ test('number of sites must be 1 to 50, and the first bad field is focused', asyn
   await expect(page.locator('#b-sitecount')).toHaveAccessibleDescription(en.formErrors.siteCount)
 })
 
-test('business page has no sideways scroll at 320 in both languages', async ({ page }) => {
+test('business page has no sideways scroll at 320 in every language', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 700 })
-  for (const lang of ['en', 'vi'] as const) {
+  for (const lang of ['en', 'es', 'vi'] as const) {
     await open(page, lang)
     await page.locator('#business-form').scrollIntoViewIfNeeded()
     await expect(page.getByLabel(dicts[lang].businessForm.company, { exact: true })).toBeVisible()

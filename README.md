@@ -1,6 +1,6 @@
 # ADC Hauling website
 
-A two-language (English and Vietnamese) marketing site and photo quote form for ADC Hauling, built with Next.js 16 on Vercel and Supabase. Each quote request is saved with its photos. Email is off until it is set up; once it is on, each request is emailed to the owner, and one that cannot be emailed is flagged for a phone call, not dropped.
+A three-language (English, Spanish and Vietnamese) marketing site and photo quote form for ADC Hauling, built with Next.js 16 on Vercel and Supabase. Each quote request is saved with its photos. Email is off until it is set up; once it is on, each request is emailed to the owner, and one that cannot be emailed is flagged for a phone call, not dropped.
 
 Setting up the live site is covered in [docs/runbook.md](docs/runbook.md). This file is for working on the code.
 

@@ -14,7 +14,7 @@ export function findPlaceholders(text) {
   const found = []
   if (/555\) ?555-0100|\+15555550100/.test(text)) found.push('phone number (555) 555-0100')
   if (/@example\.com/.test(text)) found.push('an example.com email address')
-  if (/\[Service area to be confirmed\]|\[Khu vực phục vụ sẽ được xác nhận\]/.test(text)) found.push('the bracketed service area text')
+  if (/\[Service area to be confirmed\]|\[Zona de servicio por confirmar\]|\[Khu vực phục vụ sẽ được xác nhận\]/.test(text)) found.push('the bracketed service area text')
   if (/\bdoNotTake:\s*null\b/.test(text)) found.push('the list of items not taken (doNotTake is null)')
   return found
 }

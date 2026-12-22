@@ -3,6 +3,7 @@
 import { join } from 'node:path'
 import { expect, test, type Page } from '@playwright/test'
 import en from '@/i18n/dictionaries/en.json' with { type: 'json' }
+import es from '@/i18n/dictionaries/es.json' with { type: 'json' }
 import vi from '@/i18n/dictionaries/vi.json' with { type: 'json' }
 import { site } from '@/config/site'
 import { BUCKET, photoPath, thumbPath } from '@/lib/server/photo-storage'
@@ -15,13 +16,13 @@ const small = join(FIXTURES, 'small.jpg')
 const broken = join(FIXTURES, 'broken.heic')
 const notes = join(FIXTURES, 'notes.txt')
 
-const dicts = { en, vi }
-const prefix = { en: '', vi: '/vi' }
+const dicts = { en, es, vi }
+const prefix = { en: '', es: '/es', vi: '/vi' }
 
 test.afterAll(cleanup)
 
 /** Opens the quote page with this test's own IP on every /api/quotes request. */
-async function open(page: Page, lang: 'en' | 'vi' = 'en', query = '') {
+async function open(page: Page, lang: 'en' | 'es' | 'vi' = 'en', query = '') {
   const ids = await routeFromIp(page, testIp(test.info().parallelIndex))
   await page.goto(`${prefix[lang]}/quote${query}`)
   return ids
@@ -34,14 +35,14 @@ async function settled(page: Page) {
   await expect(page.locator('.thumb[data-status="preparing"], .thumb[data-status="uploading"]')).toHaveCount(0, { timeout: 60_000 })
 }
 
-async function fillStep1(page: Page, lang: 'en' | 'vi', files: string[]) {
+async function fillStep1(page: Page, lang: 'en' | 'es' | 'vi', files: string[]) {
   const t = dicts[lang].quote
   await page.getByLabel(t.photos.add, { exact: false }).setInputFiles(files)
   await page.getByLabel(t.description).fill('Sofa góc, hai tấm nệm')
   await page.getByLabel(t.zip).fill('02134')
 }
 
-for (const lang of ['en', 'vi'] as const)
+for (const lang of ['en', 'es', 'vi'] as const)
   test(`quote request end to end (${lang})`, async ({ page }) => {
     const t = dicts[lang]
     const ids = await open(page, lang)
@@ -66,7 +67,7 @@ for (const lang of ['en', 'vi'] as const)
     const mails = outboxFor(id)
     expect(mails.find((m) => m.idempotencyKey.startsWith(`quote-customer/${id}/`))!.subject).toBe(t.email.subject)
     expect(mails.find((m) => m.idempotencyKey.startsWith(`quote-owner/${id}/`))!.text).toContain(
-      lang === 'vi' ? 'Language: Vietnamese' : 'Language: English',
+      { en: 'Language: English', es: 'Language: Spanish', vi: 'Language: Vietnamese' }[lang],
     )
   })
 
@@ -92,9 +93,9 @@ test('?for=business preselects A business', async ({ page }) => {
   await expect(page.getByRole('radio', { name: vi.quote.kindHome })).toBeChecked()
 })
 
-test('quote page has no sideways scroll at 320 in both languages', async ({ page }) => {
+test('quote page has no sideways scroll at 320 in every language', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 700 })
-  for (const lang of ['en', 'vi'] as const) {
+  for (const lang of ['en', 'es', 'vi'] as const) {
     const t = dicts[lang].quote
     await open(page, lang)
     expect(await overflowing(page)).toEqual([])
@@ -122,7 +123,7 @@ test('only a missing or bad ZIP code stops step 1', async ({ page }) => {
   }
 })
 
-for (const lang of ['en', 'vi'] as const)
+for (const lang of ['en', 'es', 'vi'] as const)
   test(`a request with only a ZIP code is sent (${lang})`, async ({ page }) => {
     const t = dicts[lang]
     const ids = await open(page, lang)
