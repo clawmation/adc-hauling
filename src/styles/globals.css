@@ -143,6 +143,12 @@ html:lang(vi) .field > label:not(.drop),html:lang(vi) .field > legend,html:lang(
 .door .go:hover{text-decoration:underline;text-underline-offset:6px}
 .door .go:active{color:var(--blue-press)}
 
+/* large screens: each photo reaches a little past the page's column, from 0 at 1440px to 120px at 1920px, and grows a little taller */
+@media (min-width:1441px){
+  .door{--out:min((100vw - 1440px) / 4,120px)}
+  .door img{width:calc(100% + var(--out));height:min(440px + (100vw - 1440px) / 12,480px)}
+  .door:first-child img{margin-left:calc(-1 * var(--out))}
+}
 /* small laptops: equal halves, so the Vietnamese headings stay on one line */
 @media (min-width:981px) and (max-width:1180px){
   .door,.door:last-child{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
@@ -154,6 +160,24 @@ html:lang(vi) .field > label:not(.drop),html:lang(vi) .field > legend,html:lang(
   .door img,.door:last-child img{order:0;width:100vw;max-width:none;height:auto;aspect-ratio:3/2;border-radius:0;-webkit-mask-image:linear-gradient(to bottom,#000 55%,transparent 100%);mask-image:linear-gradient(to bottom,#000 55%,transparent 100%)}
   .door-body{width:100%}
 }
+
+/* motion: the arrows nudge on hover, and on computers the top photo settles and each row eases in as it scrolls up.
+   The rows follow the scroll position with no script; a browser without scroll timelines just shows them in place. */
+.btn svg,.door .go svg{transition:transform .25s ease-out}
+.btn:hover svg,.door .go:hover svg{transform:translateX(4px)}
+@media screen and (min-width:981px) and (prefers-reduced-motion:no-preference){
+  .hero-band{overflow:clip}
+  .hero-band .hero-photo{animation:settle 1.8s cubic-bezier(.2,.7,.2,1) both}
+  @supports (animation-timeline:view()){
+    /* every range ends while the row is still entering, so the last row always finishes above the footer */
+    .door img,.door-body{animation:ease-in-row linear both;animation-timeline:view();animation-range:entry 0% entry 85%}
+    .door img{--from:-48px 0}
+    .door:last-child img{--from:48px 0}
+    .door-body{--from:0 40px}
+  }
+}
+@keyframes settle{from{transform:scale(1.06)}}
+@keyframes ease-in-row{from{opacity:0;translate:var(--from)}}
 
 /* inner pages (residential, business, privacy, sent): the title shares the first screen with the page's main list,
    then each section sets its head beside its body; 128px before the footer on every page */

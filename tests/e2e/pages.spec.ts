@@ -16,11 +16,24 @@ test('home photos line up with the page on computers and reach the screen edges 
   const edges = () => page.locator('.door img').evaluateAll(els => els.map(e => {
     const r = e.getBoundingClientRect(); return [Math.round(r.left), Math.round(r.right)]
   }))
+  await page.emulateMedia({ reducedMotion: 'reduce' })
   await page.setViewportSize({ width: 1440, height: 900 }); await page.goto('/')
   // the page's 1280px column with its 32px side padding, split 7 to 5 around a 40px gap
   expect(await edges()).toEqual([[112, 798], [642, 1328]])
+  // on a large screen each photo reaches 120px past that column, on its outer side only
+  await page.setViewportSize({ width: 1920, height: 1080 })
+  expect(await edges()).toEqual([[232, 1038], [882, 1688]])
   await page.setViewportSize({ width: 390, height: 844 })
   expect(await edges()).toEqual([[0, 390], [0, 390]])
+})
+test('home rows are fully shown and in place at the bottom of the page', async ({ page }) => {
+  for (const [width, height] of [[1366, 640], [1440, 900], [2560, 1440], [390, 844]]) {
+    await page.setViewportSize({ width, height }); await page.goto('/')
+    await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight))
+    await expect.poll(() => page.locator('.door img, .door-body').evaluateAll(els => els.map(e => {
+      const c = getComputedStyle(e); return `${c.opacity} ${c.translate.replace('none', '0px')}`
+    }))).toEqual(Array(4).fill('1 0px'))
+  }
 })
 test('every Get a quote link goes to the quote page', async ({ page }) => {
   await page.goto('/vi'); for (const a of await page.getByRole('link', { name: /Nhận báo giá/ }).all())
