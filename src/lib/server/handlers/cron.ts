@@ -125,15 +125,24 @@ async function sendHeartbeat(url: string, init: RequestInit, fetchFn: typeof fet
  * Deletes, in the deps' scope, `uploading` requests older than 5 hours and requests older than
  * 12 months, each with its photo folder first, then rate-limit windows over an hour old. Each
  * request is deleted on its own, so a run cut short keeps what it finished and the next run
- * picks up the rest.
+ * picks up the rest. A request that fails is logged by id and error name and left for the next
+ * run; the others and the rate limits are still cleaned, and the run then throws, so it shows
+ * as failed.
  */
 export async function runCleanup(deps: Deps): Promise<{ deleted: number }> {
   const now = deps.now()
   const ids = await listQuotesToDelete(deps.db, now, deps.scope)
+  let deleted = 0
   for (const id of ids) {
-    await deleteQuoteFolder(deps.db, id)
-    await deleteQuotes(deps.db, [id])
+    try {
+      await deleteQuoteFolder(deps.db, id)
+      await deleteQuotes(deps.db, [id])
+      deleted++
+    } catch (e) {
+      console.error('cleanup failed', id, e instanceof Error ? e.name : typeof e)
+    }
   }
   await deleteOldRateLimits(deps.db, now, deps.scope)
-  return { deleted: ids.length }
+  if (deleted < ids.length) throw new Error(`cleanup: ${ids.length - deleted} of ${ids.length} requests could not be deleted`)
+  return { deleted }
 }

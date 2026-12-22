@@ -3,7 +3,7 @@ import { afterEach, beforeEach, expect, test, vi, type MockInstance } from 'vite
 import { GET as cleanupRoute, maxDuration as cleanupMaxDuration } from '@/app/api/cron/cleanup/route'
 import { GET as notifyRoute, maxDuration as notifyMaxDuration } from '@/app/api/cron/notify/route'
 import type { Deps } from '@/lib/server/deps'
-import { isAuthorizedCron, reportFailures, runNotifyRetries } from '@/lib/server/handlers/cron'
+import { isAuthorizedCron, reportFailures, runCleanup, runNotifyRetries } from '@/lib/server/handlers/cron'
 import { NOTIFY_LEASE_MS } from '@/lib/server/quotes-repo'
 
 // Nothing here reaches a database, an email service or a heartbeat monitor: the repository,
@@ -19,9 +19,11 @@ const repo = vi.hoisted(() => ({
 }))
 const notify = vi.hoisted(() => ({ notifyQuote: vi.fn() }))
 const deps = vi.hoisted(() => ({ getDeps: vi.fn() }))
+const storage = vi.hoisted(() => ({ deleteQuoteFolder: vi.fn() }))
 vi.mock('@/lib/server/quotes-repo', async (importOriginal) => ({ ...(await importOriginal<object>()), ...repo }))
 vi.mock('@/lib/server/notify', () => notify)
 vi.mock('@/lib/server/deps', () => deps)
+vi.mock('@/lib/server/photo-storage', async (importOriginal) => ({ ...(await importOriginal<object>()), ...storage }))
 
 const SECRET = 'unit-cron-secret'
 const HB = 'https://hb.example.com/ping/abc'
@@ -272,4 +274,33 @@ test('a failure report the monitor never answers is given up after 10 seconds an
   expect(signal?.aborted).toBe(true)
   expect(logged).toHaveBeenCalledWith('heartbeat ping failed', 'TimeoutError')
   expect(repo.markFailuresReported).not.toHaveBeenCalled()
+})
+
+test('cleanup keeps going past a request that fails, still clears the rate limits, then fails the run', async () => {
+  repo.listQuotesToDelete.mockResolvedValue(['a', 'folder-fails', 'row-fails', 'd'])
+  storage.deleteQuoteFolder.mockImplementation(async (_db: unknown, id: string) => {
+    if (id === 'folder-fails') throw new TypeError('storage down for lan@example.com')
+  })
+  repo.deleteQuotes.mockImplementation(async (_db: unknown, ids: string[]) => {
+    if (ids[0] === 'row-fails') throw new Error('db down')
+  })
+  const d = fakeDeps()
+
+  await expect(runCleanup(d)).rejects.toThrow('cleanup: 2 of 4 requests could not be deleted')
+  expect(storage.deleteQuoteFolder.mock.calls.map(([, id]) => id)).toEqual(['a', 'folder-fails', 'row-fails', 'd'])
+  // a row whose folder could not be deleted is kept, so the next run still finds the folder
+  expect(repo.deleteQuotes.mock.calls.map(([, ids]) => ids)).toEqual([['a'], ['row-fails'], ['d']])
+  expect(repo.deleteOldRateLimits).toHaveBeenCalledWith(d.db, now, { kind: 'live' })
+  expect(logged.mock.calls).toEqual([
+    ['cleanup failed', 'folder-fails', 'TypeError'],
+    ['cleanup failed', 'row-fails', 'Error'],
+  ])
+  expect(JSON.stringify(logged.mock.calls)).not.toContain('lan@example.com')
+})
+
+test('cleanup with nothing failing returns the count', async () => {
+  repo.listQuotesToDelete.mockResolvedValue(['a', 'b'])
+  expect(await runCleanup(fakeDeps())).toEqual({ deleted: 2 })
+  expect(repo.deleteQuotes.mock.calls.map(([, ids]) => ids)).toEqual([['a'], ['b']])
+  expect(logged).not.toHaveBeenCalled()
 })
