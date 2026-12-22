@@ -1,10 +1,8 @@
 // Every owner-supplied value lives here. Anything marked PLACEHOLDER is not confirmed yet.
 export const site = {
   name: 'ADC Hauling',
-  // PLACEHOLDER: owner to supply
-  phone: { display: '(555) 555-0100', tel: '+15555550100' },
-  // PLACEHOLDER: owner to supply
-  email: 'quotes@example.com',
+  phone: { display: '(713) 960-2262', tel: '+17139602262' },
+  email: 'didihauling@gmail.com',
   // PLACEHOLDER: owner to supply
   serviceArea: {
     en: '[Service area to be confirmed]',
