@@ -69,3 +69,11 @@ test('the email is shown with the phone on every page', async ({ page }) => {
     await expect(email, `${lang + path || '/'} in all`).toHaveCount(path === '/residential' ? 1 : 2)
   }
 })
+test('both service pages list what is not taken and what to ask about first', async ({ page }) => {
+  for (const [lang, base] of [['en', ''], ['es', '/es'], ['vi', '/vi']] as const) for (const path of ['/residential', '/business']) {
+    await page.goto(base + path)
+    const lists = page.locator('section[aria-labelledby="not-taken"] ul')
+    await expect(lists.nth(0).locator('li')).toHaveText(site.doNotTake[lang])
+    await expect(lists.nth(1).locator('li')).toHaveText(site.askFirst[lang])
+  }
+})

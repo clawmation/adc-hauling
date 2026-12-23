@@ -62,10 +62,13 @@
       "photos": "Quý khách gửi hình mọi thứ cần dọn.",
       "price": "Chúng tôi xem hình và tính giá.",
       "reply": "Chúng tôi báo giá qua tin nhắn, điện thoại hoặc email, theo cách quý khách chọn."
-    },
-    "notTakenHeading": "Đồ chúng tôi không nhận",
-    "notTakenPlaceholder": "[Danh sách đồ không nhận sẽ được xác nhận]",
-    "notTakenNote": "Không chắc? Quý khách cứ chụp vào hình và hỏi."
+    }
+  },
+  "notTaken": {
+    "heading": "Đồ chúng tôi không nhận",
+    "no": "Không nhận",
+    "ask": "Hỏi trước khi đặt lịch",
+    "note": "Không chắc? Quý khách cứ chụp vào hình và hỏi."
   },
   "business": {
     "title": "Dọn xà bần cho doanh nghiệp: ADC Hauling",

@@ -3,6 +3,7 @@ import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { Header } from '@/components/Header'
 import { Footer } from '@/components/Footer'
+import { NotTaken } from '@/components/NotTaken'
 import { PhoneOrEmail } from '@/components/PhoneOrEmail'
 import { BusinessForm } from '@/components/business/BusinessForm'
 import { site } from '@/config/site'
@@ -36,6 +37,8 @@ export default async function Business({ params }: PageProps<'/[lang]/business'>
             {Object.values(b.haul).map((item) => <li key={item}>{item}</li>)}
           </ul>
         </header>
+
+        <NotTaken locale={lang} dict={dict.notTaken} />
 
         <section className="wrap part" id="account" aria-labelledby="account-heading">
           <h2 id="account-heading">{b.accountHeading}</h2>

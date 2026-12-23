@@ -62,10 +62,13 @@
       "photos": "Envíe fotos de todo lo que quiere que nos llevemos.",
       "price": "Calculamos el precio con las fotos.",
       "reply": "Le respondemos por mensaje de texto, llamada o correo, como usted haya elegido."
-    },
-    "notTakenHeading": "Lo que no nos llevamos",
-    "notTakenPlaceholder": "[Lista de lo que no nos llevamos, por confirmar]",
-    "notTakenNote": "¿No está seguro? Inclúyalo en sus fotos y pregúntenos."
+    }
+  },
+  "notTaken": {
+    "heading": "Lo que no nos llevamos",
+    "no": "No aceptamos",
+    "ask": "Pregunte antes de reservar",
+    "note": "¿No está seguro? Inclúyalo en sus fotos y pregúntenos."
   },
   "business": {
     "title": "Retiro de escombros para negocios: ADC Hauling",

@@ -97,10 +97,10 @@ A build with all of those variables missing was checked and completes. You do no
 ## 7. Fill in the business details, then deploy
 
 1. Open `src/config/site.ts` in the repository.
-2. The phone, email and service area are filled in. Replace the one placeholder left: the list of items you do not take (`doNotTake`). The list replaces `null`, with the same items in every language, for example `doNotTake: { en: ['Paint', 'Tires'], es: ['Pintura', 'Llantas'], vi: ['Sơn', 'Lốp xe'] } as { en: string[]; es: string[]; vi: string[] } | null,`. Then check the Google Business Profile link. It can stay `null` until you have one.
+2. The phone, email, service area and the items you do not take are filled in. To change the items, edit `doNotTake` (never accepted) and `askFirst` (ask before booking), with the same items in every language. Then check the Google Business Profile link. It can stay `null` until you have one.
 3. Save the change to the main branch. Vercel then builds and deploys it.
 
-**The site publishes even with the placeholders still in `site.ts`.** Until you replace them, visitors see "[Items we don’t take, to be confirmed]". Each build log lists the ones left. Replace them all before you share the site with customers. A production deploy still stops when a variable is wrong (step 5).
+A production deploy stops when a variable is wrong (step 5). If a placeholder ever returns to `site.ts`, the build log names it but the site still publishes.
 
 ## 8. Supabase settings
 

@@ -3,7 +3,7 @@ import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { Header } from '@/components/Header'
 import { Footer } from '@/components/Footer'
-import { site } from '@/config/site'
+import { NotTaken } from '@/components/NotTaken'
 import { getDictionary } from '@/i18n/get-dictionary'
 import { hasLocale, localePath } from '@/i18n/locales'
 import { pageMetadata } from '@/lib/seo'
@@ -21,7 +21,6 @@ export default async function Residential({ params }: PageProps<'/[lang]/residen
   const dict = await getDictionary(lang)
   const r = dict.residential
   const quote = localePath(lang, '/quote')
-  const notTaken = site.doNotTake?.[lang]
   return (
     <>
       <Header locale={lang} dict={dict} variant="full" path="/residential" />
@@ -44,16 +43,9 @@ export default async function Residential({ params }: PageProps<'/[lang]/residen
           </ol>
         </section>
 
-        <section className="wrap part" aria-labelledby="not-taken">
-          <h2 id="not-taken">{r.notTakenHeading}</h2>
-          <div className="part-body">
-            <ul className="rows">
-              {(notTaken ?? [r.notTakenPlaceholder]).map((item) => <li key={item}>{item}</li>)}
-            </ul>
-            <p>{r.notTakenNote}</p>
-            <Link className="btn btn-primary" href={quote}>{dict.header.getQuote}</Link>
-          </div>
-        </section>
+        <NotTaken locale={lang} dict={dict.notTaken}>
+          <Link className="btn btn-primary" href={quote}>{dict.header.getQuote}</Link>
+        </NotTaken>
       </main>
       <Footer locale={lang} dict={dict} path="/residential" />
     </>

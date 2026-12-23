@@ -62,10 +62,13 @@
       "photos": "Send photos of everything that needs to go.",
       "price": "We work out a price from the photos.",
       "reply": "We reply by text, call or email, whichever you chose."
-    },
-    "notTakenHeading": "What we don’t take",
-    "notTakenPlaceholder": "[Items we don’t take, to be confirmed]",
-    "notTakenNote": "Not sure? Put it in your photos and ask."
+    }
+  },
+  "notTaken": {
+    "heading": "What we don’t take",
+    "no": "Not accepted",
+    "ask": "Ask before booking",
+    "note": "Not sure? Put it in your photos and ask."
   },
   "business": {
     "title": "Hauling for businesses: ADC Hauling",
