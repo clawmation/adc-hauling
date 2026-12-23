@@ -1,4 +1,4 @@
-import { findPlaceholders, findSettingProblems, findRetryJobProblem } from '../../scripts/check-launch.mjs'
+import { findPlaceholders, findSettingProblems } from '../../scripts/check-launch.mjs'
 
 const real = `export const site = {
   phone: { display: '(213) 555-0148', tel: '+12135550148' },
@@ -57,11 +57,14 @@ test('each required setting that is missing or blank is named', () => {
     'RESEND_API_KEY',
     'CRON_SECRET',
     'IP_HASH_SALT',
-    'HEARTBEAT_URL',
   ]) {
     expect(check({ [name]: undefined })).toEqual([`${name}: missing or empty`])
     expect(check({ [name]: '  ' })).toEqual([`${name}: missing or empty`])
   }
+})
+
+test('the failure monitor is optional, with email on too', () => {
+  expect(check({ HEARTBEAT_URL: undefined })).toEqual([])
 })
 
 test('the site URL may be left to Vercel, but one set by hand must be the live https address', () => {
@@ -83,17 +86,6 @@ test('email may be off, but any other value than exactly resend is refused', () 
   expect(check({ ...off, EMAIL_TRANSPORT: '' })).toEqual([])
   for (const EMAIL_TRANSPORT of ['outbox', 'Resend', 'resend '])
     expect(check({ EMAIL_TRANSPORT })).toEqual(['EMAIL_TRANSPORT: must be exactly resend, or left out while email is off'])
-})
-
-test('email and its retry job must be on or off together', () => {
-  const cleanupOnly = { crons: [{ path: '/api/cron/cleanup' }] }
-  const both = { crons: [...cleanupOnly.crons, { path: '/api/cron/notify' }] }
-  const off = { ...good, EMAIL_TRANSPORT: undefined }
-  expect(findRetryJobProblem(good, both)).toBeNull()
-  expect(findRetryJobProblem(off, cleanupOnly)).toBeNull()
-  expect(findRetryJobProblem(good, cleanupOnly)).toMatch(/^Email is on, but vercel.json has no/)
-  expect(findRetryJobProblem(off, both)).toMatch(/EMAIL_TRANSPORT is not set/)
-  expect(findRetryJobProblem({ ...good, VERCEL_ENV: 'preview' }, cleanupOnly)).toBeNull()
 })
 
 test('the local test defaults are all refused', () => {

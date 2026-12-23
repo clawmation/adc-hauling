@@ -37,7 +37,7 @@ The owner prices each job from photos. The site exists to turn visitors into quo
 
 - Hosting: Vercel and Supabase only (client decision, 2026-12-21). No Fly.io.
 - Vercel Functions reject request bodies over 4.5 MB by default, so photos must not pass through a Vercel function. The browser uploads them straight to Supabase Storage using signed upload URLs (each valid for 2 hours).
-- Vercel Cron runs at most once a day on the Hobby plan and as often as once a minute on Pro. The retry design below assumes Pro. Vercel's Hobby plan is also intended for personal projects, so a business site should expect Pro anyway. Terms and price to be confirmed before signup.
+- Vercel Cron runs at most once a day on the Hobby plan and as often as once a minute on Pro. So a Supabase timer runs the retries. Vercel's Hobby plan is intended for personal projects, so a business site should expect Pro anyway. Terms and price to be confirmed before signup.
 - Supabase pauses Free plan projects after about 7 days of low database activity, and a paused project breaks the quote form. Production needs Supabase Pro, or the client accepts that risk (open question).
 - Sending email from the business requires the client's own domain with DNS records for the email provider.
 - Small-business budget: keep monthly running costs low and the number of moving parts small.
@@ -57,7 +57,7 @@ The owner prices each job from photos. The site exists to turn visitors into quo
 | Option | Trade-off | Decision |
 |---|---|---|
 | 1. A Fly.io worker | Clean separation and easy retries, but a third service and bill | Rejected by the client |
-| 2. Vercel and Supabase: emails sent right after the request is saved, with a Vercel Cron job as the safety net for retries and cleanup; thumbnails made in the browser | No extra service; retries depend on Vercel Pro's per-minute cron | **Chosen** |
+| 2. Vercel and Supabase: emails sent right after the request is saved, with a Supabase timer as the safety net for retries and Vercel Cron for cleanup; thumbnails made in the browser | No extra service; retries depend on the Supabase timer reaching the site | **Chosen** |
 
 ### Where the quote form lives
 
@@ -141,7 +141,7 @@ Company, contact name, phone, email (both required), number of sites and their a
    - to the customer, if they gave an email: a short confirmation, in the language they used on the site.
    - The owner email states the customer's language ("Language: Vietnamese"), so the owner knows how to reply.
    - On success the row becomes `notified`. On failure it stays `new` with the error recorded. `after()` is best-effort and never retried, so step 5 covers failures.
-5. **Retry.** A Vercel Cron job runs every 5 minutes (`/api/cron/notify`, protected by `CRON_SECRET`). It picks up rows that have been `new` for more than 2 minutes, retries the emails, and after 5 failed attempts sets status `failed`. Each run checks in with a heartbeat monitor (Healthchecks.io or similar) and reports any `failed` row. The monitor alerts the owner by its own email or SMS, so the alarm doesn't depend on ADC's email provider.
+5. **Retry.** A timer in Supabase (pg_cron) calls `/api/cron/notify` every 5 minutes, with `CRON_SECRET` from Supabase Vault. It picks up rows that have been `new` for more than 2 minutes, retries the emails, and after 5 failed attempts sets status `failed`. If `HEARTBEAT_URL` is set, each run checks in with a heartbeat monitor (Healthchecks.io or similar) and reports any `failed` row. The monitor alerts the owner by its own email or SMS, so the alarm doesn't depend on ADC's email provider.
 6. **Cleanup.** A daily Vercel Cron job deletes `uploading` rows older than 24 hours with their files, and deletes requests and photos older than 12 months.
 
 The owner replies by phone, text or email. Pricing and scheduling stay outside the site in v1.
@@ -176,7 +176,7 @@ The client asked for images on the site. ADC has no photos of its own yet, so th
 - **Database and files:** Supabase (Postgres and Storage). Schema kept as SQL migrations in the repo; local development with the Supabase CLI.
 - **Email:** Resend, sending from the client's domain (to be set up).
 - **Spam:** Cloudflare Turnstile, honeypot field, per-IP rate limit.
-- **Background work:** Next.js `after()` plus Vercel Cron (every 5 minutes for retries, daily for cleanup).
+- **Background work:** Next.js `after()` plus a Supabase timer (every 5 minutes for retries) and Vercel Cron (daily for cleanup).
 - **Local SEO:** LocalBusiness structured data with name, phone and area served; page titles and descriptions; sitemap; Open Graph image. Link to the Google Business Profile if one exists.
 - **Analytics:** Vercel Web Analytics (no cookie banner needed).
 
@@ -191,7 +191,7 @@ The client asked for images on the site. ADC has no photos of its own yet, so th
 ## Decisions made without the client (overridable)
 
 - **Two-step form in one card.** Keeps the form short on a phone. Photos start uploading in step 1, so they're done by the time the customer finishes step 2.
-- **Second alarm besides email.** A heartbeat monitor alerts the owner if retries stop running or a request fails 5 times. `/quote/sent` shows the phone number, so customers can always call.
+- **Second alarm besides email.** An optional heartbeat monitor alerts the owner if retries stop running or a request fails 5 times. `/quote/sent` shows the phone number, so customers can always call.
 - **"Done" means two things.** First, the site runs locally against a local Supabase with every test passing. Second, it's deployed to accounts the client creates and owns, following a step-by-step runbook in the repo. The builder never holds the client's passwords.
 - **Thumbnails and links.** Thumbnails are 400 px. Full-size photo links in the owner's email expire after 30 days, and the photos are kept for 12 months.
 - **Logo placement.** The logo file is a JPEG on white, so it only appears on the paper header. A transparent PNG or SVG would let it go on navy too.

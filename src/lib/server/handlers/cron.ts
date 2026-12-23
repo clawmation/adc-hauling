@@ -24,7 +24,7 @@ const NOTIFY_BATCH = 20
 const RUN_BUDGET_MS = 20_000
 const HEARTBEAT_TIMEOUT_MS = 10_000
 
-/** True only for `authorization: Bearer <secret>` (as Vercel Cron sends it) with a non-empty secret. */
+/** True only for `authorization: Bearer <secret>` (as Vercel Cron and the Supabase timer send it) with a non-empty secret. */
 export function isAuthorizedCron(req: Request, secret: string): boolean {
   if (!secret) return false
   const given = Buffer.from(req.headers.get('authorization') ?? '')

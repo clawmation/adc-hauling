@@ -2,7 +2,7 @@
 
 This is the checklist for putting the ADC Hauling site live and keeping it running. It is written for the owner.
 
-**You create every account and you keep every password.** Nobody else should hold them. Never paste a password or a key into an email, a chat, or a file in this project. Keys go into the Vercel settings screen only (step 5), and your password manager keeps the originals.
+**You create every account and you keep every password.** Nobody else should hold them. Never paste a password or a key into an email, a chat, or a file in this project. Keys go into the Vercel settings screen only (step 5), and your password manager keeps the originals. The one exception is `CRON_SECRET`, which also goes into Supabase Vault when you turn on email.
 
 Menu names below are the ones the services use today. If a screen looks different, look for the closest match, because these sites rename things from time to time.
 
@@ -125,7 +125,7 @@ On your computer, in the project folder, run `npm run create-login -- owner`. It
 
 ## Turn on email later
 
-You need the Vercel **Pro** plan first. Failed emails are retried every 5 minutes, and the Hobby plan refuses to deploy a job that runs more than once a day.
+Do the steps in this order. Resend and Vercel work in a phone browser too. Failed emails are retried every 5 minutes by a timer in Supabase, so this works on any Vercel plan.
 
 ### Resend (sends the emails)
 
@@ -138,13 +138,14 @@ You need the Vercel **Pro** plan first. Failed emails are retried every 5 minute
    - `EMAIL_FROM`: the sender, on the verified domain. Example: `ADC Hauling <quotes@your-domain.com>`.
    - `OWNER_EMAIL`: the inbox that receives each quote request. This can be any inbox, for example your Gmail.
 
-### Healthchecks.io (tells you when a request could not be emailed)
+### Healthchecks.io (optional: tells you when a request could not be emailed)
+
+You can skip this and add it later. Without it nothing alerts you when an email fails for good, so keep looking at `/admin`: every request is listed there, emailed or not.
 
 1. Create an account at healthchecks.io and a new check.
 2. Set the Period to 5 minutes and the Grace Time to 5 minutes. The site pings the check every 5 minutes, and the grace time allows for one late run.
 3. Add an email alert under Integrations. A text message (SMS) alert is available only on paid Healthchecks plans. A second channel is worth adding, in case one email goes to spam.
 4. Copy the check's ping URL. It looks like `https://hc-ping.com/` followed by a long code. Use it exactly as shown, with no trailing slash and nothing added after it. This becomes `HEARTBEAT_URL` below.
-5. Do not leave `HEARTBEAT_URL` empty. If it is empty, the site cannot report failures, and a lost request goes unnoticed.
 
 How alerts behave:
 
@@ -157,15 +158,19 @@ How alerts behave:
 
 | Variable | Value |
 | --- | --- |
-| `EMAIL_TRANSPORT` | `resend`, exactly, with no spaces. |
 | `RESEND_API_KEY` | From Resend, above. |
 | `EMAIL_FROM` | From Resend, above. |
 | `OWNER_EMAIL` | From Resend, above. |
-| `HEARTBEAT_URL` | From Healthchecks.io, above. |
+| `EMAIL_TRANSPORT` | `resend`, exactly, with no spaces. |
+| `HEARTBEAT_URL` | From Healthchecks.io, above. Leave it out if you skipped that. |
 
-2. In `vercel.json`, add the retry job to the `crons` list, next to the cleanup job: `{ "path": "/api/cron/notify", "schedule": "*/5 * * * *" }`. Save the change to the main branch, and Vercel deploys it. The launch check stops a deploy that has email on without this job, or this job without email.
-3. Send a test request from a phone, with your own email address. Two emails should arrive: one to `OWNER_EMAIL` with the photos, and one to the address on the form. The row's status becomes `notified`.
-4. In Healthchecks.io, check that the check shows as up. Give it 10 minutes after the deploy.
+2. Give Supabase the same secret as `CRON_SECRET` in Vercel. If you no longer have the value and Vercel will not show it, make a new one (a password manager can: 40 or more letters and digits) and replace `CRON_SECRET` in Vercel with it. In Supabase, open Integrations, then Vault, and add a secret named exactly `cron_secret` with that value.
+3. In Vercel, redeploy (Deployments, the menu next to the latest one, Redeploy).
+4. Wait 5 minutes. In Supabase, open the SQL Editor and run `select * from public.notify_timer_status();`. `secret_saved` should be `true`, `last_status` should be `200`, and `last_answer_at` should be later than your redeploy (if not, wait 5 more minutes). A `401` means the two secrets are different, or the site's main address is no longer `www.adchauling.com`, which the timer calls.
+5. Send a test request from a phone, with your own email address. Two emails should arrive: one to `OWNER_EMAIL` with the photos, and one to the address on the form. The row's status becomes `notified`.
+6. If you use Healthchecks.io, check that it shows as up. Give it 10 minutes after the deploy.
+
+To stop the timer, delete the `cron_secret` secret in Vault.
 
 Requests from the last 24 hours that were never emailed are sent when you switch email on. Older ones are not, so customers do not get a late confirmation for a job you already handled. They stay at status `new`.
 
@@ -198,6 +203,6 @@ The privacy page tells customers they can ask. Do it in this order, because the 
 
 ## Keeping the site healthy
 
-- Once email is on, keep the Vercel Pro plan, or the retries stop.
+- If you change `CRON_SECRET` in Vercel, change `cron_secret` in Supabase (Integrations, Vault) to match, or the email retries stop.
 - If you change a key, change it in the service first, then in Vercel, then redeploy.
 - Rotate `CRON_SECRET` and `IP_HASH_SALT` only if you think they leaked. Use a new `openssl rand -hex 32` value each time.

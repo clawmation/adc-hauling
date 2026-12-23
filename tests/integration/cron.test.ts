@@ -11,7 +11,7 @@ import {
   submitQuote,
   type SubmitColumns,
 } from '@/lib/server/quotes-repo'
-import { db, marker, newQuote } from '../helpers/db'
+import { anon, db, marker, newQuote } from '../helpers/db'
 import { testDeps } from '../helpers/deps'
 import { createMemorySender } from '../helpers/memory-sender'
 import { JPEG, quarantine } from '../helpers/quote-flow'
@@ -215,4 +215,10 @@ test('cleanup deletes stale uploads and year-old requests with their files', asy
   expect(await listUploaded(db, fresh)).toEqual(new Set(['0.jpg', '0-thumb.jpg']))
   const { data } = await db.from('rate_limits').select('ip_hash').like('ip_hash', `${marker}:%`).throwOnError()
   expect(data.map((r: { ip_hash: string }) => r.ip_hash)).toEqual([`${marker}:current`])
+})
+
+test('the retry timer is set up in the database, and only the server can ask about it', async () => {
+  const { data } = await db.rpc('notify_timer_status').single<{ scheduled: boolean }>().throwOnError()
+  expect(data!.scheduled).toBe(true)
+  expect((await anon.rpc('notify_timer_status')).error).not.toBeNull()
 })

@@ -6,7 +6,7 @@ import { isAuthorizedCron, runNotifyRetries } from '@/lib/server/handlers/cron'
 // next attempt on the same request.
 export const maxDuration = 60
 
-/** For Vercel Cron, every 5 minutes. Not in vercel.json while email is off; docs/runbook.md says how to add it. */
+/** Called every 5 minutes by the timer in Supabase (the notify_timer migration), once its Vault holds CRON_SECRET. */
 export async function GET(req: Request) {
   if (!isAuthorizedCron(req, requireEnv('CRON_SECRET'))) return new Response(null, { status: 401 })
   return Response.json(await runNotifyRetries(getDeps()))
